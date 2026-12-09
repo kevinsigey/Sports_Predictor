@@ -76,4 +76,13 @@ describe("PlayoffsPage", () => {
     render(<PlayoffsPage />);
     expect(await screen.findByText(/as of/i)).toBeInTheDocument();
   });
+
+  it("eliminated team shows dash, not <1%", async () => {
+    const out = { ...payload, teams: payload.teams.map((t, i) => (i === 0 ? { ...t, champion: 0 } : t)) };
+    playoffs.mockImplementation(async () => out);
+    render(<PlayoffsPage />);
+    const chip = await screen.findByTestId("title-Georgia");
+    expect(chip).not.toHaveTextContent("<1%");
+    expect(chip).toHaveTextContent("—");
+  });
 });

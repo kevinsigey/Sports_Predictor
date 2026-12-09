@@ -46,7 +46,7 @@ function TitleOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
           <li key={t.team} data-testid={`title-${t.team}`} className="flex items-center gap-2 rounded-lg border border-sp-border/50 px-3 py-2">
             <TeamLogo sport={sport} team={t.team} size="sm" />
             <span className="min-w-0 flex-1 truncate text-sm font-medium text-sp-text">{t.team}</span>
-            <span className="font-mono text-base font-semibold text-sp-text">{pct(t.champion)}</span>
+            <span className="font-mono text-base font-semibold text-sp-text">{odds(t.champion)}</span>
             <span className="w-10 text-right font-mono text-xs text-sp-text-faint">{odds(t.market_champion)}</span>
           </li>
         ))}
@@ -101,7 +101,7 @@ function RoundTable({ data }: { data: PlayoffOdds }) {
                   {rounds.map((r) => (
                     <td key={r} className="py-1.5 pr-2 text-right font-mono text-sp-text-dim">{odds(t.reach[r])}</td>
                   ))}
-                  <td className="py-1.5 text-right font-mono font-semibold text-sp-text">{pct(t.champion)}</td>
+                  <td className="py-1.5 text-right font-mono font-semibold text-sp-text">{odds(t.champion)}</td>
                 </tr>,
                 isOpen && (
                   <tr key={`${t.team}-detail`}>
