@@ -605,6 +605,40 @@ export interface HubPlayersResponse {
   players: HubPlayer[];
   leaderboards: Record<string, HubPlayer[]>;
 }
+/** `GET /playoffs` — round-by-round and title odds from the bracket simulation (CFB first; NFL from January). */
+export interface PlayoffTeamOdds {
+  team: string;
+  seed: number | null;
+  /** P(plays in round r), keyed "1".."4". */
+  reach: Record<string, number>;
+  champion: number;
+  market_champion: number | null;
+}
+export interface PlayoffGame {
+  id: string;
+  round: number;
+  date: string;
+  site: "a_home" | "b_home" | "neutral";
+  bowl: string | null;
+  /** A team name, or "W:<game id>" while that game is undecided. */
+  a: string;
+  b: string;
+  winner: string | null;
+  p_a_raw_a_home: number | null;
+  p_a_raw_b_home: number | null;
+  p_a: number | null;
+  market_p_a: number | null;
+}
+export interface PlayoffOdds {
+  sport: string;
+  season: number;
+  generated_at: string;
+  model_version: string | null;
+  n_sims: number;
+  rounds: Record<string, string>;
+  teams: PlayoffTeamOdds[];
+  games: PlayoffGame[];
+}
 export interface SportApi {
   games: (season: number, week: number) => Promise<GameSummary[]>;
   gamePrediction: (season: number, week: number, gameId: string) => Promise<GamePrediction>;
@@ -634,6 +668,8 @@ export interface SportApi {
   predictionsForWeek: (season: number, week: number) => Promise<WeekPrediction[]>;
   currentWeek: () => Promise<CurrentWeek>;
   standings: (season: number) => Promise<StandingsEntry[]>;
+  /** null when the sport has no bracket yet (the route 404s). */
+  playoffs?: (season: number) => Promise<PlayoffOdds | null>;
   powerRankings: (season: number) => Promise<PowerRankingsResponse>;
   predictionsBatch: (season: number, week: number) => Promise<Record<string, GamePrediction>>;
   teamForm: (team: string, season: number, n?: number) => Promise<TeamForm>;
