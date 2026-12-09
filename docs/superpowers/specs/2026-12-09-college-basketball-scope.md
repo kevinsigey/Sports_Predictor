@@ -1,7 +1,25 @@
 # College basketball (men's D-I): scope
 
-**Date:** 2026-12-09 · **Status:** scope for Kevin's decision. Nothing is built.
+**Date:** 2026-12-09 · **Status:** Kevin answered the decisions (below). The Kalshi collector is built; the rest waits for the implementation plan.
 **Request:** "can we scope how adding college basketball could work?" (Kevin, 2026-12-09)
+
+## Kevin's decisions (2026-12-09)
+
+Kevin's words: "start the Kalshi CBB collector now and also i want the bracket to be the goal by march madness, use all free data sources, and it should be its own tab like college football is and build the bracket pool optimiser so we can prioritize predicting good teams throughout a season and should improve over time".
+
+These override the original recommendation where they differ:
+
+1. **Go. The bracket is the goal.** Selection Sunday (14 March 2027) is the hard deadline. Every phase is ordered to land the bracket and the pool optimiser first. The game-level site and paper trading follow from the same model.
+2. **All free data sources:** ESPN, Barttorvik CSVs, hoopR, CollegeBasketballData (free key, 1,000 calls/month), cbbdata (if it is still up), Kalshi, and The Odds API on the existing key (current odds only). No KenPom, no paid historical odds.
+3. **Its own tab in Sports_Predictor, like CFB:** NFL | CFB | CBB through `SportContext` and `?sport=cbb`. This reverses my "NBA site" pick. The football box score needs a basketball variant, and CBB gets a Bracket view.
+4. **Build the bracket pool optimiser** (see §4a).
+5. **"Prioritise predicting good teams, and improve over time"**, read as two concrete rules. Kevin, correct this if it's wrong:
+   - Every eval and scoreboard reports a **tournament-team subset**: games where both teams are in the rating's top 100, which roughly covers every at-large and bubble team. That subset is a gated metric, not just a footnote.
+   - The model **refits daily** on all games to date, and a **monthly candidate race** runs through the ship gate. It improves only when the evidence says so, never by drifting.
+6. **Collector:** built 2026-12-09 in `CBB_Predictor` (see §7, phase 0).
+7. **Unchanged defaults:** player props stay out of v1, and the bracket simulator is shared with the playoffs session.
+
+**Superseded:** the original recommendation and decision list below are kept for the record.
 
 ## Recommendation (one paragraph)
 
@@ -66,6 +84,27 @@ The bracket simulator needs to be ready by **Selection Sunday, 14 March 2027**. 
 - **Markets:** compare against `KXMARMADROUND` (reach round; 815 open markets, median spread 6c), `KXMARMAD` (champion; 76 markets, liquid) and `KXMARMADSEED*`. Pools reward contrarian picks and need public pick rates. That is a separate product; see decision 5.
 - **Eval before trusting it:** backtest P(advance) on the 2008-2026 tournaments (Torvik CSV), scored by round-level log-loss against seed-only and Torvik baselines. 2020 had no tournament.
 
+## 4a. Bracket pool optimiser (in scope per Kevin)
+
+A pool is won by being **right where the crowd is wrong**, not by picking the most likely bracket. Steps:
+
+- **Inputs:**
+  - our P(reach round) per team (§4);
+  - public pick rates per team and round: ESPN Tournament Challenge "Who Picked Whom", free and public after Selection Sunday, with the Kalshi round prices as a fallback before it publishes;
+  - pool size and scoring (default ESPN 10-20-40-80-160-320).
+- **Method:**
+  - Simulate N tournaments from our model.
+  - In each, score our candidate bracket against K opponent brackets drawn from the public pick rates.
+  - Search over brackets, champion first, then Final Four, then the rest: greedy plus local swaps, which is enough at this size.
+  - Maximise **P(finish 1st)** for the given pool size. Small pools converge on chalk; large pools reward leverage, meaning a high ratio of our P(win) to the public's pick share.
+- **Output:** a recommended bracket for 3 pool sizes (10 / 50 / 1,000 entries), each pick tagged with our P and the public pick %, and the bracket's P(win pool).
+- **Evaluation:**
+  - Backtest the 2015-2026 tournaments where public pick rates can be found. If they can't be found for a year, score only the probability side (round log-loss).
+  - The optimiser is judged on P(win pool) under our model and on realised finishes. It ships to the site only after the P(advance) backtest passes the gate.
+- **Season-long ("prioritise good teams"):**
+  - From January, a **Tournament outlook** card: top 5 title odds, P(make tournament) and projected seed, refit daily.
+  - The P(make tournament) model is checked against `KXMAKEMARMAD`/`KXMARMADSEED` prices as they list.
+
 ## 5. Markets and edge
 
 What Kalshi lists today (public `/series`, checked 2026-12-09): `KXNCAAMBGAME`, `KXNCAAMBSPREAD`, `KXNCAAMBTOTAL`, team totals, halves, winning margin, the conference tournaments and regular-season champions, AP/KenPom rank, `KXMAKEMARMAD`, `KXMARMAD*`, and others.
@@ -106,10 +145,22 @@ Effort is in focused agent-days, rough.
 
 The total is ~11-16 agent-days. That leaves about two months of conference-play paper record before the tournament.
 
+### Re-ordered for "bracket is the goal" (Kevin, 2026-12-09)
+
+| Phase | What | Target |
+|---|---|---|
+| 0 ✅ | Kalshi collector: `CBB_Predictor/src/cbb_predictor/data/kalshi_lines.py`, game/spread/total + `KXMAKEMARMAD`/`KXMARMADSEED`/`KXMARMADROUND`/`KXMARMAD`, twice daily. The first run backfilled 58k settled markets since 2026-11-01 | done Dec 9 (schedule pending repo on GitHub) |
+| 1 | All free data + ratings baseline + alias table | Dec 23 |
+| 2 | Walk-forward eval with the top-100 subset metric. P(advance) backtest 2008-2026 | Jan 15 |
+| 3 | Sports_Predictor CBB tab: slate list, Tournament outlook card | Jan 31 |
+| 4 | Bracket sim (76-team format) + pool optimiser + Bracket view, backtested | Mar 1 |
+| 5 | Paper trading (game markets + bracket futures) on the hub ledger | from Feb |
+| 6 | Live bracket + optimiser output on Selection Sunday | Mar 14 |
+
 ## Preregistration (to be frozen in a separate file before any number is run)
 
 - **Data:** D-I vs D-I games, seasons 2015-2026 test folds (2021 kept, flagged as COVID). No game informs its own prediction. Ratings are refit with data strictly before tip-off date.
-- **Primary metrics:** margin MAE and win log-loss. Secondary: total MAE, Brier, AUC, calibration gap.
+- **Primary metrics:** margin MAE and win log-loss, on all games **and on the top-100 subset** (both gated). Secondary: total MAE, Brier, AUC, calibration gap. Bracket: round-level log-loss of P(advance) against seed-only and Torvik baselines.
 - **Ship rule:** NBA's `ship_rule.ship_decision`, any-improves-none-worse. Paired bootstrap resampling **games** (every market of a game is resampled together), 95% CI excluding zero in the candidate's favour, nothing significantly worse.
 - **Storage:** raw model output stored beside any corrected output. Otherwise docs only, flag off.
 - **Benchmarks reported, not gated:** Torvik line, Kalshi mid at T−1h where it exists.
