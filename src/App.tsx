@@ -10,6 +10,7 @@ import { TeamHubPage } from "./pages/TeamHubPage";
 import { TrackRecordPage } from "./pages/TrackRecordPage";
 import { Skeleton } from "./predictor-ui";
 import { preloadAll } from "./api/client";
+import { CbbShell } from "./cbb/CbbShell";
 
 type Tab = "games" | "teams" | "players" | "standings" | "playoffs" | "track-record";
 const TABS: [Tab, string][] = [
@@ -56,7 +57,7 @@ const PANEL: Record<Tab, () => ReactNode> = {
   "track-record": () => <TrackRecordPage />,
 };
 
-function AppShell() {
+function FootballShell() {
   const { sport } = useSport();
   const initial = tabFromSearch(window.location.search);
   const [tab, setTab] = useState<Tab>(initial);
@@ -109,6 +110,11 @@ function AppShell() {
       ))}
     </AppFrame>
   );
+}
+
+function AppShell() {
+  const { sport } = useSport();
+  return sport === "cbb" ? <CbbShell /> : <FootballShell />;
 }
 
 function App() {

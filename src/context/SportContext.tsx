@@ -10,16 +10,17 @@ interface SportContextValue {
 
 const SportContext = createContext<SportContextValue | null>(null);
 
-/** The sport named in the URL (?sport=nfl|cfb); anything else is NFL. */
+/** The sport named in the URL (?sport=nfl|cfb|cbb); anything else is NFL. */
 export function sportFromSearch(search: string): Sport {
-  return new URLSearchParams(search).get("sport") === "cfb" ? "cfb" : "nfl";
+  const s = new URLSearchParams(search).get("sport");
+  return s === "cfb" || s === "cbb" ? s : "nfl";
 }
 
 export function SportProvider({ children }: { children: ReactNode }) {
   // The URL owns the sport, so the family switcher's links, Back and shared
   // links all land on the right sport.
   const [sport, setSportState] = useState<Sport>(() => sportFromSearch(window.location.search));
-  // The tab icon follows the sport: a football for NFL, a helmet for CFB.
+  // The tab icon follows the sport: a football for NFL, a helmet for CFB, a basketball for CBB.
   useEffect(() => {
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!link) {
@@ -28,7 +29,7 @@ export function SportProvider({ children }: { children: ReactNode }) {
       link.type = "image/svg+xml";
       document.head.appendChild(link);
     }
-    link.href = sport === "cfb" ? "/favicons/cfb.svg" : "/favicons/nfl.svg";
+    link.href = `/favicons/${sport}.svg`;
   }, [sport]);
   const value = useMemo<SportContextValue>(() => {
     const setSport = (next: Sport) => {
@@ -37,7 +38,7 @@ export function SportProvider({ children }: { children: ReactNode }) {
       window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}${window.location.hash}`);
       setSportState(next);
     };
-    return { sport, setSport, api: sport === "nfl" ? nflApi : cfbApi };
+    return { sport, setSport, api: sport === "nfl" ? nflApi : cfbApi /* CBB pages read their own snapshot, never this */ };
   }, [sport]);
   return <SportContext.Provider value={value}>{children}</SportContext.Provider>;
 }
