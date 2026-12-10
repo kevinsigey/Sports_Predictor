@@ -123,6 +123,23 @@ describe("PlayoffsPage", () => {
       expect(await box("F")).toHaveTextContent(/\+4 others/);
     });
 
+    // The backend writes the winner's NAME into the next game's slot once a game is decided (not "W:<id>").
+    const settle = (p: PlayoffOdds, id: string, winner: string) => {
+      p.games.find((g) => g.id === id)!.winner = winner;
+      for (const g of p.games) {
+        if (g.a === `W:${id}`) g.a = winner;
+        if (g.b === `W:${id}`) g.b = winner;
+      }
+    };
+
+    it("keeps decided games in the bracket when slots hold the winner's name", async () => {
+      const p = structuredClone(real);
+      for (const [id, w] of [["R1-8v9", "Indiana"], ["R1-5v12", "Texas"], ["QF-Peach", "Georgia"], ["QF-Rose", "Wake Forest"], ["SF-Orange", "Georgia"]]) settle(p, id, w);
+      playoffs.mockImplementation(async () => p);
+      render(<PlayoffsPage />);
+      for (const id of ["R1-8v9", "R1-5v12", "QF-Peach", "QF-Rose", "SF-Orange", "F", "SF-Sugar", "R1-7v10"]) expect(await box(id)).toBeInTheDocument();
+    });
+
     it("a decided game marks the winner and drops the loser downstream", async () => {
       const decided = structuredClone(real);
       decided.games.find((g) => g.id === "R1-8v9")!.winner = "Indiana";

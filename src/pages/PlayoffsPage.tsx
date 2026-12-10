@@ -69,13 +69,20 @@ function slotTeams(value: string, byId: Map<string, PlayoffGame>): string[] {
   return g ? [...slotTeams(g.a, byId), ...slotTeams(g.b, byId)] : [];
 }
 
+/** The earlier game that fills slot `value` of a game in `round`: "W:<id>" while undecided, or, once decided, the
+ *  latest earlier game that team won (the backend writes the winner's name into the slot). None for a bye. */
+function feeder(value: string, round: number, games: PlayoffGame[], byId: Map<string, PlayoffGame>): PlayoffGame | undefined {
+  if (value.startsWith("W:")) return byId.get(value.slice(2));
+  return games.filter((g) => g.winner === value && g.round < round).sort((a, b) => b.round - a.round)[0];
+}
+
 /** Games per round under `root`, ordered by walking down from it so each column lines up with the game it feeds. */
-function columns(root: PlayoffGame, byId: Map<string, PlayoffGame>): [number, PlayoffGame[]][] {
+function columns(root: PlayoffGame, games: PlayoffGame[], byId: Map<string, PlayoffGame>): [number, PlayoffGame[]][] {
   const cols = new Map<number, PlayoffGame[]>();
   const walk = (g: PlayoffGame) => {
     cols.set(g.round, [...(cols.get(g.round) ?? []), g]);
     for (const v of [g.a, g.b]) {
-      const child = v.startsWith("W:") ? byId.get(v.slice(2)) : undefined;
+      const child = feeder(v, g.round, games, byId);
       if (child) walk(child);
     }
   };
@@ -133,7 +140,10 @@ function BracketGame({ game, data, byId, last }: { game: PlayoffGame; data: Play
 function Bracket({ data }: { data: PlayoffOdds }) {
   const byId = new Map(data.games.map((g) => [g.id, g]));
   const final = data.games.reduce((a, b) => (b.round > a.round ? b : a));
-  const half = (v: string) => (v.startsWith("W:") && byId.get(v.slice(2)) ? columns(byId.get(v.slice(2))!, byId) : []);
+  const half = (v: string) => {
+    const root = feeder(v, final.round, data.games, byId);
+    return root ? columns(root, data.games, byId) : [];
+  };
   // Two halves meeting at the final: the left half reads outward-in, the right half is its mirror.
   const cols: [number, PlayoffGame[]][] = [...half(final.a), [final.round, [final]], ...half(final.b).reverse()];
   const column = ([round, games]: [number, PlayoffGame[]], i: number) => (
