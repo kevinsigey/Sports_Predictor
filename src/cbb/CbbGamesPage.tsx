@@ -127,7 +127,7 @@ export function CbbGamesPage() {
       </label>
 
       {games.length === 0 ? (
-        <EmptyState message="No games with a Kalshi market yet." />
+        <EmptyState message={onlyMarket ? "No games with a Kalshi market yet." : "No games in the next two days."} />
       ) : (
         <>
           <GameGroups games={games.slice(0, PEEK)} />

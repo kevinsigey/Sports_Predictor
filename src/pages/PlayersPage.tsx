@@ -15,7 +15,8 @@ const POSITION_LABEL: Record<SkillPosition, string> = {
   TE: "Tight ends",
 };
 
-const EPA_TIP: Record<Sport, string> = {
+// Football only: ?sport=cbb never mounts this page (src/cbb/CbbShell.tsx).
+const EPA_TIP: Record<Exclude<Sport, "cbb">, string> = {
   nfl: "Expected points added over the season: how much this player's plays moved their team's scoring chances.",
   cfb: "Predicted points added over the season (college football's EPA): how much this player's plays moved their team's scoring chances.",
 };
@@ -60,7 +61,7 @@ function columns(position: SkillPosition, sport: Sport): Col[] {
     player,
     count("games", "G"),
     ...byPosition[position],
-    { key: "epa", label: "EPA", numeric: true, tooltip: EPA_TIP[sport], value: (p) => p.epa_total, render: (p) => epa(p.epa_total) },
+    { key: "epa", label: "EPA", numeric: true, tooltip: EPA_TIP[sport === "cfb" ? "cfb" : "nfl"], value: (p) => p.epa_total, render: (p) => epa(p.epa_total) },
     {
       key: "proj", label: "Projected this week", numeric: true, tooltip: PROJ_TIP,
       value: (p) => (p.prop ? keyYardage(p.prop) : null),

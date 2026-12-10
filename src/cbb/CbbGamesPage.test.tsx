@@ -104,3 +104,15 @@ describe("CbbGamesPage", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
+
+describe("CbbGamesPage empty slate", () => {
+  it("says there are no games when the snapshot has none, not that none have a market", async () => {
+    const { CbbGamesPage } = await import("./CbbGamesPage");
+    const { render: r, screen: s } = await import("@testing-library/react");
+    const api = await import("./api");
+    const spy = vi.spyOn(api, "loadCbbSnapshot").mockResolvedValue({ ...snapshot, games: [] });
+    r(<CbbGamesPage />);
+    expect(await s.findByText("No games in the next two days.")).toBeInTheDocument();
+    spy.mockRestore();
+  });
+});
