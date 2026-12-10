@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { PlayoffsPage } from "./PlayoffsPage";
 import type { PlayoffOdds, SportApi } from "../types";
+import cfp2026 from "./__fixtures__/cfp2026.json";
 
 const TEAMS = ["Georgia", "Notre Dame", "Wake Forest", "Utah", "Texas", "Miami"];
 const payload: PlayoffOdds = {
@@ -63,6 +64,7 @@ describe("PlayoffsPage", () => {
 
   it("row expands to per-round odds", async () => {
     render(<PlayoffsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Table" }));
     const btn = await screen.findByRole("button", { name: /Texas/ });
     expect(screen.queryByTestId("detail-Texas")).toBeNull();
     fireEvent.click(btn);
@@ -84,5 +86,56 @@ describe("PlayoffsPage", () => {
     const chip = await screen.findByTestId("title-Georgia");
     expect(chip).not.toHaveTextContent("<1%");
     expect(chip).toHaveTextContent("—");
+  });
+
+  describe("bracket", () => {
+    const real = cfp2026 as unknown as PlayoffOdds;
+    const box = async (id: string) => screen.findByTestId(`game-${id}`);
+
+    it("is the default view, one column per round", async () => {
+      playoffs.mockImplementation(async () => real);
+      render(<PlayoffsPage />);
+      const bracket = await screen.findByRole("region", { name: "Bracket" });
+      for (const r of ["First round", "Quarterfinals", "Semifinals", "Final"]) expect(bracket).toHaveTextContent(r);
+      expect(screen.queryByRole("region", { name: "Round by round" })).toBeNull();
+    });
+
+    it("first-round box shows both teams' chance to win it", async () => {
+      playoffs.mockImplementation(async () => real);
+      render(<PlayoffsPage />);
+      const g = await box("R1-8v9");
+      expect(g).toHaveTextContent(/BYU\s*52%/);
+      expect(g).toHaveTextContent(/Indiana\s*48%/);
+    });
+
+    it("undecided slot lists who could arrive; a game's lines sum to 100%", async () => {
+      playoffs.mockImplementation(async () => real);
+      render(<PlayoffsPage />);
+      const g = await box("QF-Peach");
+      expect(g).toHaveTextContent(/Georgia\s*77%/);
+      expect(g).toHaveTextContent(/Indiana\s*13%/);
+      expect(g).toHaveTextContent(/BYU\s*9%/);
+    });
+
+    it("folds long candidate lists into +n others", async () => {
+      playoffs.mockImplementation(async () => real);
+      render(<PlayoffsPage />);
+      expect(await box("F")).toHaveTextContent(/\+4 others/);
+    });
+
+    it("a decided game marks the winner and drops the loser downstream", async () => {
+      const decided = structuredClone(real);
+      decided.games.find((g) => g.id === "R1-8v9")!.winner = "Indiana";
+      for (const t of decided.teams) {
+        if (t.team === "BYU") t.reach = { ...t.reach, "2": 0, "3": 0, "4": 0 };
+        if (t.team === "Indiana") t.reach = { ...t.reach, "2": 1 };
+      }
+      playoffs.mockImplementation(async () => decided);
+      render(<PlayoffsPage />);
+      const r1 = await box("R1-8v9");
+      expect(r1).toHaveTextContent(/Indiana\s*✓/);
+      expect(r1).toHaveTextContent(/BYU\s*—/);
+      expect(await box("QF-Peach")).not.toHaveTextContent("BYU");
+    });
   });
 });
