@@ -26,3 +26,9 @@ describe("SportProvider", () => {
     expect(window.location.search).toBe("?sport=cfb&x=1");
   });
 });
+
+describe("sportFromSearch (CBB)", () => {
+  it("reads ?sport=cbb", () => {
+    expect(sportFromSearch("?sport=cbb")).toBe("cbb");
+  });
+});

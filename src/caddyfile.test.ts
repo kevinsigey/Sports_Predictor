@@ -131,4 +131,12 @@ describe("Caddyfile", () => {
     // bearing and a well-meaning tidy-up could drop it.
     expect(explain()).toMatch(/rewrite\s+\*\s+\/explain\{uri\}/);
   });
+
+  it("serves the CBB snapshot from the CBB_Predictor repo, not a service", () => {
+    const block = blockFor("handle_path /api/cbb/*").replace(/\s*#.*$/gm, "");
+    expect(block, "no /api/cbb block found in the Caddyfile").not.toBe("");
+    expect(block).toMatch(/rewrite \* \/kevinsigey\/CBB_Predictor\/main\/data\/site\{uri\}/);
+    expect(block).toMatch(/reverse_proxy https:\/\/raw\.githubusercontent\.com/);
+    expect(block).toMatch(/header_up Host raw\.githubusercontent\.com/);
+  });
 });

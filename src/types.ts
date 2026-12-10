@@ -3,7 +3,7 @@
 // could drift from the one the renderer actually accepts.
 import type { Conditions, Signal } from "./predictor-ui";
 
-export type Sport = "nfl" | "cfb";
+export type Sport = "nfl" | "cfb" | "cbb";
 export interface GameSummary {
   game_id: string;
   season: number;

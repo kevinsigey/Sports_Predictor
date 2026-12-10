@@ -12,6 +12,16 @@
         rewrite * /api{uri}
         reverse_proxy {$CFB_API_UPSTREAM:cfb-predictor:8003}
     }
+    # College basketball has no API service: a job on the Mac (where Torvik's
+    # data can be fetched) commits one snapshot, data/site/cbb.json, to the
+    # public CBB_Predictor repo, and this proxies /api/cbb/cbb.json to it.
+    # See CBB_Predictor docs/phase3-design.md.
+    handle_path /api/cbb/* {
+        rewrite * /kevinsigey/CBB_Predictor/main/data/site{uri}
+        reverse_proxy https://raw.githubusercontent.com {
+            header_up Host raw.githubusercontent.com
+        }
+    }
     # The plain-English summary. Same shape as the two above: the site calls
     # /api/explain/{sport}/{id}, handle_path drops the /api/explain prefix,
     # and the rewrite puts back the /explain the service actually serves.
