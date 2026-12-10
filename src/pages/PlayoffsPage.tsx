@@ -60,6 +60,110 @@ function TitleOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
   );
 }
 
+const SLOT_CANDIDATES = 2;
+
+/** Teams that can come out of a slot: the team itself, or everyone below that earlier game. */
+function slotTeams(value: string, byId: Map<string, PlayoffGame>): string[] {
+  if (!value.startsWith("W:")) return [value];
+  const g = byId.get(value.slice(2));
+  return g ? [...slotTeams(g.a, byId), ...slotTeams(g.b, byId)] : [];
+}
+
+/** The earlier game that fills slot `value` of a game in `round`: "W:<id>" while undecided, or, once decided, the
+ *  latest earlier game that team won (the backend writes the winner's name into the slot). None for a bye. */
+function feeder(value: string, round: number, games: PlayoffGame[], byId: Map<string, PlayoffGame>): PlayoffGame | undefined {
+  if (value.startsWith("W:")) return byId.get(value.slice(2));
+  return games.filter((g) => g.winner === value && g.round < round).sort((a, b) => b.round - a.round)[0];
+}
+
+/** Games per round under `root`, ordered by walking down from it so each column lines up with the game it feeds. */
+function columns(root: PlayoffGame, games: PlayoffGame[], byId: Map<string, PlayoffGame>): [number, PlayoffGame[]][] {
+  const cols = new Map<number, PlayoffGame[]>();
+  const walk = (g: PlayoffGame) => {
+    cols.set(g.round, [...(cols.get(g.round) ?? []), g]);
+    for (const v of [g.a, g.b]) {
+      const child = feeder(v, g.round, games, byId);
+      if (child) walk(child);
+    }
+  };
+  walk(root);
+  return [...cols].sort(([a], [b]) => a - b);
+}
+
+function BracketGame({ game, data, byId, last }: { game: PlayoffGame; data: PlayoffOdds; byId: Map<string, PlayoffGame>; last: boolean }) {
+  const { sport } = useSport();
+  const byTeam = new Map(data.teams.map((t) => [t.team, t]));
+  const r = String(game.round);
+  // Chance to win THIS game, from today: reaching the next round (or the title, in the final).
+  const win = (t: PlayoffTeamOdds) => (last ? t.champion : (t.reach[String(game.round + 1)] ?? 0));
+  const slot = (value: string) => {
+    const cands = slotTeams(value, byId)
+      .map((name) => byTeam.get(name))
+      .filter((t): t is PlayoffTeamOdds => !!t && (t.reach[r] ?? 0) > 0)
+      .sort((a, b) => win(b) - win(a));
+    return { shown: cands.slice(0, SLOT_CANDIDATES), rest: cands.slice(SLOT_CANDIDATES) };
+  };
+  return (
+    <div data-testid={`game-${game.id}`} className="rounded-lg border border-sp-border/60 bg-sp-900/40 px-2 py-1.5">
+      <div className="mb-1 truncate text-xs uppercase tracking-wide text-sp-text-faint">
+        {[game.bowl, game.date && new Date(`${game.date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" })].filter(Boolean).join(" · ")}
+      </div>
+      {[game.a, game.b].map((value, i) => {
+        const { shown, rest } = slot(value);
+        return (
+          <div key={i} className={i ? "mt-1 border-t border-sp-border/30 pt-1" : ""}>
+            {shown.map((t) => {
+              const settled = (t.reach[r] ?? 0) >= 1;
+              const out = win(t) === 0;
+              return (
+                <div key={t.team} className={`flex items-center gap-1.5 text-xs ${out ? "text-sp-text-faint line-through" : settled ? "text-sp-text" : "text-sp-text-dim"}`}>
+                  <span className="w-4 font-mono text-xs text-sp-text-faint">{t.seed ?? ""}</span>
+                  <TeamLogo sport={sport} team={t.team} size="sm" />
+                  <span className="min-w-0 flex-1 truncate">{t.team}</span>
+                  <span className="font-mono">{odds(win(t))}</span>
+                </div>
+              );
+            })}
+            {rest.length > 0 && (
+              <div className="flex justify-between pl-5 text-xs text-sp-text-faint" title={rest.map((t) => `${t.team} ${odds(win(t))}`).join(", ")}>
+                <span>+{rest.length} others</span>
+                <span className="font-mono">{odds(rest.reduce((sum, t) => sum + win(t), 0))}</span>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Bracket({ data }: { data: PlayoffOdds }) {
+  const byId = new Map(data.games.map((g) => [g.id, g]));
+  const final = data.games.reduce((a, b) => (b.round > a.round ? b : a));
+  const half = (v: string) => {
+    const root = feeder(v, final.round, data.games, byId);
+    return root ? columns(root, data.games, byId) : [];
+  };
+  // Two halves meeting at the final: the left half reads outward-in, the right half is its mirror.
+  const cols: [number, PlayoffGame[]][] = [...half(final.a), [final.round, [final]], ...half(final.b).reverse()];
+  const column = ([round, games]: [number, PlayoffGame[]], i: number) => (
+    <div key={i} className="flex flex-col">
+      <h4 className="mb-2 text-center text-xs font-medium text-sp-text-faint">{data.rounds[String(round)] ?? `Round ${round}`}</h4>
+      <div className="flex flex-1 flex-col justify-around gap-2">
+        {games.map((g) => <BracketGame key={g.id} game={g} data={data} byId={byId} last={g.id === final.id} />)}
+      </div>
+    </div>
+  );
+  return (
+    <section aria-label="Bracket" className="overflow-x-auto">
+      <div className="grid min-w-[1040px] gap-2" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+        {cols.map(column)}
+      </div>
+      <p className="mt-2 text-xs text-sp-text-faint">% is each team's chance to win that game, from today. Faded names haven't got there yet.</p>
+    </section>
+  );
+}
+
 function RoundTable({ data }: { data: PlayoffOdds }) {
   const { sport } = useSport();
   const [all, setAll] = useState(false);
@@ -67,7 +171,7 @@ function RoundTable({ data }: { data: PlayoffOdds }) {
   const rounds = Object.keys(data.rounds).sort();
   const shown = all ? data.teams : data.teams.slice(0, PEEK);
   return (
-    <section aria-label="Round by round" className="rounded-xl border border-sp-border bg-sp-850/40 p-4">
+    <section aria-label="Round by round">
       <h3 className="mb-3 font-display text-sm font-semibold uppercase tracking-wider text-sp-text-faint">Chance to reach each round</h3>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
@@ -135,6 +239,28 @@ function RoundTable({ data }: { data: PlayoffOdds }) {
   );
 }
 
+function OddsView({ data }: { data: PlayoffOdds }) {
+  const [view, setView] = useState<"bracket" | "table">("bracket");
+  return (
+    <div className="rounded-xl border border-sp-border bg-sp-850/40 p-4">
+      <div className="mb-3 flex items-center justify-end gap-1" role="group" aria-label="View">
+        {([["bracket", "Bracket"], ["table", "Table"]] as const).map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+            className={`rounded px-2 py-0.5 text-xs ${view === v ? "bg-sp-700 text-sp-text" : "text-sp-text-dim"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "bracket" && data.games.length > 0 ? <Bracket data={data} /> : <RoundTable data={data} />}
+    </div>
+  );
+}
+
 export function PlayoffsPage() {
   const { api, sport } = useSport();
   const [season, setSeason] = useState(FALLBACK_SEASON);
@@ -170,7 +296,7 @@ export function PlayoffsPage() {
       {data && (
         <>
           <TitleOdds teams={data.teams} />
-          <RoundTable data={data} />
+          <OddsView data={data} />
           <p className="text-xs text-sp-text-faint">Playoff samples are small; one season can't show accuracy.</p>
         </>
       )}
