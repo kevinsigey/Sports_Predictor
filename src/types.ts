@@ -613,6 +613,11 @@ export interface PlayoffTeamOdds {
   reach: Record<string, number>;
   champion: number;
   market_champion: number | null;
+  /** NFL only. */
+  conference?: string;
+  /** NFL only: P(each seed), keyed "1".."7". */
+  seed_odds?: Record<string, number>;
+  make_playoffs?: number;
 }
 export interface PlayoffGame {
   id: string;
@@ -620,9 +625,11 @@ export interface PlayoffGame {
   date: string;
   site: "a_home" | "b_home" | "neutral";
   bowl: string | null;
-  /** A team name, or "W:<game id>" while that game is undecided. */
-  a: string;
-  b: string;
+  /** A team name, or "W:<game id>" while that game is undecided (CFP); null when not known yet (NFL reseeding). */
+  a: string | null;
+  b: string | null;
+  /** NFL only: "AFC" / "NFC"; null for the Super Bowl. Sets the bracket's halves instead of `W:` references. */
+  half?: string | null;
   winner: string | null;
   p_a_raw_a_home: number | null;
   p_a_raw_b_home: number | null;
@@ -638,6 +645,10 @@ export interface PlayoffOdds {
   rounds: Record<string, string>;
   teams: PlayoffTeamOdds[];
   games: PlayoffGame[];
+  /** NFL only: false until the regular season is over. */
+  field_set?: boolean;
+  /** NFL only: the most frequent seeding and the share of sims it came up in. */
+  modal?: { AFC: string[]; NFC: string[]; freq: number };
 }
 export interface SportApi {
   games: (season: number, week: number) => Promise<GameSummary[]>;

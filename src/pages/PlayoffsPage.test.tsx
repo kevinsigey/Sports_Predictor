@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { PlayoffsPage } from "./PlayoffsPage";
 import type { PlayoffOdds, SportApi } from "../types";
 import cfp2026 from "./__fixtures__/cfp2026.json";
+import nfl2026 from "./__fixtures__/nfl2026.json";
 
 const TEAMS = ["Georgia", "Notre Dame", "Wake Forest", "Utah", "Texas", "Miami"];
 const payload: PlayoffOdds = {
@@ -153,6 +154,56 @@ describe("PlayoffsPage", () => {
       expect(r1).toHaveTextContent(/Indiana\s*✓/);
       expect(r1).toHaveTextContent(/BYU\s*—/);
       expect(await box("QF-Peach")).not.toHaveTextContent("BYU");
+    });
+  });
+
+  describe("NFL (real Dec 10 payload)", () => {
+    const nfl = nfl2026 as unknown as PlayoffOdds;
+    beforeEach(() => {
+      sport = "nfl";
+      playoffs.mockImplementation(async () => nfl);
+    });
+
+    it("shows seed odds per conference, top 5 by playoff chance", async () => {
+      render(<PlayoffsPage />);
+      expect(await screen.findByRole("region", { name: "Bracket" })).toBeInTheDocument(); // bracket stays the default
+      fireEvent.click(screen.getByRole("button", { name: "Seeds" }));
+      const afc = await screen.findByTestId("seeds-AFC");
+      expect(afc).toHaveTextContent("BUF");
+      expect(afc).toHaveTextContent("JAX");
+      expect(afc).toHaveTextContent("PIT");
+      expect(afc).not.toHaveTextContent("CIN"); // 6th by playoff chance
+      expect(screen.getByTestId("seeds-NFC")).toBeInTheDocument();
+    });
+
+    it("hides seed odds once the field is set", async () => {
+      playoffs.mockImplementation(async () => ({ ...nfl, field_set: true }));
+      render(<PlayoffsPage />);
+      await screen.findByRole("region", { name: "Bracket" });
+      expect(screen.queryByRole("button", { name: "Seeds" })).toBeNull();
+    });
+
+    it("bracket splits AFC and NFC around the Super Bowl", async () => {
+      render(<PlayoffsPage />);
+      const bracket = await screen.findByRole("region", { name: "Bracket" });
+      expect(bracket).toHaveTextContent("Most likely bracket");
+      const heads = within(bracket).getAllByRole("heading").map((h) => h.textContent);
+      expect(heads).toEqual(["Wild card", "Divisional", "Conference", "Super Bowl", "Conference", "Divisional", "Wild card"]);
+    });
+
+    it("known wild-card matchup shows the game's own odds", async () => {
+      render(<PlayoffsPage />);
+      const wc = await screen.findByTestId("game-AFC-WC-2v7");
+      expect(wc).toHaveTextContent("KC");
+      expect(wc).toHaveTextContent("68%");
+      expect(wc).toHaveTextContent("32%");
+    });
+
+    it("open slot says TBD", async () => {
+      render(<PlayoffsPage />);
+      const div = await screen.findByTestId("game-AFC-DIV-2");
+      expect(div).toHaveTextContent("TBD");
+      expect(within(await screen.findByTestId("game-AFC-DIV-1")).getByText("BUF")).toBeInTheDocument();
     });
   });
 });

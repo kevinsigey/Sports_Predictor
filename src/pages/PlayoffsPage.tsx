@@ -60,10 +60,58 @@ function TitleOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
   );
 }
 
+/** NFL only, until the field is set: each team's chance of each seed (1-7) and of making the playoffs. Shown as a
+ *  view inside OddsView, not its own card, so the tab still fits one screen. */
+function SeedOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
+  const { sport } = useSport();
+  const [all, setAll] = useState(false);
+  const confs = [...new Set(teams.map((t) => t.conference).filter((c): c is string => !!c))].sort();
+  return (
+    <section aria-label="Seed odds">
+      <p className="mb-2 text-xs text-sp-text-faint">Chance of each seed, 1 to 7 left to right, then of making the playoffs.</p>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {confs.map((conf) => {
+          const rows = teams.filter((t) => t.conference === conf).sort((a, b) => (b.make_playoffs ?? 0) - (a.make_playoffs ?? 0));
+          return (
+            <div key={conf} data-testid={`seeds-${conf}`}>
+              <h4 className="mb-1 text-xs font-medium text-sp-text-faint">{conf}</h4>
+              <ul>
+                {(all ? rows : rows.slice(0, PEEK)).map((t) => (
+                  <li key={t.team} className="flex items-center gap-2 py-0.5 text-xs">
+                    <TeamLogo sport={sport} team={t.team} size="sm" />
+                    <span className="w-12 font-medium text-sp-text">{t.team}</span>
+                    <span className="flex flex-1 gap-0.5" aria-hidden>
+                      {[1, 2, 3, 4, 5, 6, 7].map((k) => {
+                        const p = t.seed_odds?.[String(k)] ?? 0;
+                        return (
+                          <span key={k} title={`seed ${k}: ${odds(p)}`} className="relative h-3 flex-1 rounded-sm bg-sp-700">
+                            <span className="absolute inset-0 rounded-sm bg-sp-text" style={{ opacity: p > 0 ? Math.max(p, 0.08) : 0 }} />
+                          </span>
+                        );
+                      })}
+                    </span>
+                    <span className="w-10 text-right font-mono text-sp-text">{odds(t.make_playoffs)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+      {teams.length > PEEK * confs.length && (
+        <button type="button" onClick={() => setAll(!all)} className="mt-2 text-xs text-sp-text-dim underline">
+          {all ? "Show fewer" : `Show all ${Math.max(...confs.map((c) => teams.filter((t) => t.conference === c).length))}`}
+        </button>
+      )}
+    </section>
+  );
+}
+
 const SLOT_CANDIDATES = 2;
 
 /** Teams that can come out of a slot: the team itself, or everyone below that earlier game. */
-function slotTeams(value: string, byId: Map<string, PlayoffGame>): string[] {
+function slotTeams(value: string | null, byId: Map<string, PlayoffGame>): string[] {
+  if (value == null) return [];
   if (!value.startsWith("W:")) return [value];
   const g = byId.get(value.slice(2));
   return g ? [...slotTeams(g.a, byId), ...slotTeams(g.b, byId)] : [];
@@ -71,7 +119,8 @@ function slotTeams(value: string, byId: Map<string, PlayoffGame>): string[] {
 
 /** The earlier game that fills slot `value` of a game in `round`: "W:<id>" while undecided, or, once decided, the
  *  latest earlier game that team won (the backend writes the winner's name into the slot). None for a bye. */
-function feeder(value: string, round: number, games: PlayoffGame[], byId: Map<string, PlayoffGame>): PlayoffGame | undefined {
+function feeder(value: string | null, round: number, games: PlayoffGame[], byId: Map<string, PlayoffGame>): PlayoffGame | undefined {
+  if (value == null) return undefined;
   if (value.startsWith("W:")) return byId.get(value.slice(2));
   return games.filter((g) => g.winner === value && g.round < round).sort((a, b) => b.round - a.round)[0];
 }
@@ -96,7 +145,11 @@ function BracketGame({ game, data, byId, last }: { game: PlayoffGame; data: Play
   const r = String(game.round);
   // Chance to win THIS game, from today: reaching the next round (or the title, in the final).
   const win = (t: PlayoffTeamOdds) => (last ? t.champion : (t.reach[String(game.round + 1)] ?? 0));
-  const slot = (value: string) => {
+  // A matchup with both teams known shows the model's odds for that game; a decided one shows the result.
+  const known = !!game.a && !!game.b && !game.a.startsWith("W:") && !game.b.startsWith("W:");
+  const lineP = (t: PlayoffTeamOdds, side: number) =>
+    game.winner ? (t.team === game.winner ? 1 : 0) : known && game.p_a != null ? (side === 0 ? game.p_a : 1 - game.p_a) : win(t);
+  const slot = (value: string | null) => {
     const cands = slotTeams(value, byId)
       .map((name) => byTeam.get(name))
       .filter((t): t is PlayoffTeamOdds => !!t && (t.reach[r] ?? 0) > 0)
@@ -112,15 +165,17 @@ function BracketGame({ game, data, byId, last }: { game: PlayoffGame; data: Play
         const { shown, rest } = slot(value);
         return (
           <div key={i} className={i ? "mt-1 border-t border-sp-border/30 pt-1" : ""}>
+            {value == null && <div className="pl-5 text-xs text-sp-text-faint">TBD</div>}
             {shown.map((t) => {
               const settled = (t.reach[r] ?? 0) >= 1;
-              const out = win(t) === 0;
+              const p = lineP(t, i);
+              const out = p === 0;
               return (
                 <div key={t.team} className={`flex items-center gap-1.5 text-xs ${out ? "text-sp-text-faint line-through" : settled ? "text-sp-text" : "text-sp-text-dim"}`}>
                   <span className="w-4 font-mono text-xs text-sp-text-faint">{t.seed ?? ""}</span>
                   <TeamLogo sport={sport} team={t.team} size="sm" />
                   <span className="min-w-0 flex-1 truncate">{t.team}</span>
-                  <span className="font-mono">{odds(win(t))}</span>
+                  <span className="font-mono">{odds(p)}</span>
                 </div>
               );
             })}
@@ -140,12 +195,20 @@ function BracketGame({ game, data, byId, last }: { game: PlayoffGame; data: Play
 function Bracket({ data }: { data: PlayoffOdds }) {
   const byId = new Map(data.games.map((g) => [g.id, g]));
   const final = data.games.reduce((a, b) => (b.round > a.round ? b : a));
-  const half = (v: string) => {
+  const half = (v: string | null) => {
     const root = feeder(v, final.round, data.games, byId);
     return root ? columns(root, data.games, byId) : [];
   };
+  // NFL games name their half (AFC, NFC): reseeding means later slots have no fixed feeder game to walk.
+  const halves = [...new Set(data.games.map((g) => g.half).filter((h): h is string => !!h))];
+  const byHalf = (h: string): [number, PlayoffGame[]][] => {
+    const m = new Map<number, PlayoffGame[]>();
+    for (const g of data.games) if (g.half === h) m.set(g.round, [...(m.get(g.round) ?? []), g]);
+    return [...m].sort(([a], [b]) => a - b);
+  };
+  const [left, right] = halves.length === 2 ? [byHalf(halves[0]), byHalf(halves[1])] : [half(final.a), half(final.b)];
   // Two halves meeting at the final: the left half reads outward-in, the right half is its mirror.
-  const cols: [number, PlayoffGame[]][] = [...half(final.a), [final.round, [final]], ...half(final.b).reverse()];
+  const cols: [number, PlayoffGame[]][] = [...left, [final.round, [final]], ...right.reverse()];
   const column = ([round, games]: [number, PlayoffGame[]], i: number) => (
     <div key={i} className="flex flex-col">
       <h4 className="mb-2 text-center text-xs font-medium text-sp-text-faint">{data.rounds[String(round)] ?? `Round ${round}`}</h4>
@@ -156,10 +219,13 @@ function Bracket({ data }: { data: PlayoffOdds }) {
   );
   return (
     <section aria-label="Bracket" className="overflow-x-auto">
+      {data.field_set === false && data.modal && (
+        <p className="mb-2 text-xs text-sp-text-dim">Most likely bracket · {pct(data.modal.freq)} of sims</p>
+      )}
       <div className="grid min-w-[1040px] gap-2" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
         {cols.map(column)}
       </div>
-      <p className="mt-2 text-xs text-sp-text-faint">% is each team's chance to win that game, from today. Faded names haven't got there yet.</p>
+      <p className="mt-2 text-xs text-sp-text-faint">Known matchups show the model's odds for that game; open slots show each team's chance to win it from today. Faded names haven't got there yet.</p>
     </section>
   );
 }
@@ -240,23 +306,26 @@ function RoundTable({ data }: { data: PlayoffOdds }) {
 }
 
 function OddsView({ data }: { data: PlayoffOdds }) {
-  const [view, setView] = useState<"bracket" | "table">("bracket");
+  const [view, setView] = useState<"bracket" | "seeds" | "table">("bracket");
+  // NFL until the field is set: seeding is still open, so offer each team's seed odds.
+  const seeds = data.field_set === false && data.teams.some((t) => t.seed_odds);
+  const views = [["bracket", "Bracket"], ...(seeds ? [["seeds", "Seeds"]] : []), ["table", "Table"]] as const;
   return (
     <div className="rounded-xl border border-sp-border bg-sp-850/40 p-4">
       <div className="mb-3 flex items-center justify-end gap-1" role="group" aria-label="View">
-        {([["bracket", "Bracket"], ["table", "Table"]] as const).map(([v, label]) => (
+        {views.map(([v, label]) => (
           <button
             key={v}
             type="button"
             aria-pressed={view === v}
-            onClick={() => setView(v)}
+            onClick={() => setView(v as typeof view)}
             className={`rounded px-2 py-0.5 text-xs ${view === v ? "bg-sp-700 text-sp-text" : "text-sp-text-dim"}`}
           >
             {label}
           </button>
         ))}
       </div>
-      {view === "bracket" && data.games.length > 0 ? <Bracket data={data} /> : <RoundTable data={data} />}
+      {view === "seeds" && seeds ? <SeedOdds teams={data.teams} /> : view === "bracket" && data.games.length > 0 ? <Bracket data={data} /> : <RoundTable data={data} />}
     </div>
   );
 }
