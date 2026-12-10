@@ -40,13 +40,14 @@ describe("family frame", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("NFL Predictor");
     const sports = screen.getByRole("navigation", { name: "Sports" });
     // GlobalNav leads with the Home entry (the hub), then lists the sports
-    // in canonical order: Premier League, NFL, College football, NBA, F1,
+    // in canonical order: Premier League, NFL, College football, NBA, College basketball, F1,
     // then Paper Trading.
     expect([...sports.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
-      "Home", "Premier League", "NFL", "College football", "NBA", "F1", "Paper Trading",
+      "Home", "Premier League", "NFL", "College football", "NBA", "College basketball", "F1", "Paper Trading",
     ]);
     expect(screen.getByRole("link", { name: "NFL" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "College football" })).toHaveAttribute("href", "?sport=cfb");
+    expect(screen.getByRole("link", { name: "College basketball" })).toHaveAttribute("href", "?sport=cbb");
     expect(screen.getByRole("link", { name: "NBA" }).getAttribute("href")).toMatch(/^https:\/\/nba\./);
     expect(screen.getByRole("link", { name: "Paper Trading" }).getAttribute("href")).toBe("https://40-160-91-131.sslip.io/paper.html");
     expect(await screen.findByText("No games scheduled for this week.")).toBeInTheDocument();
