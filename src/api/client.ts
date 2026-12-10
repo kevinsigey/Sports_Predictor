@@ -22,6 +22,7 @@ import type {
   SignalsResponse,
   SportApi,
   StandingsEntry,
+  PlayoffOdds,
   TeamForm,
   TrackRecord,
   TrackRecordPicks,
@@ -132,6 +133,7 @@ export function createApiClient(baseUrl: string): SportApi {
     predictionsForWeek: (season, week) => get<WeekPrediction[]>(`/predictions/${season}/${week}`),
     currentWeek: () => get<CurrentWeek>("/current-week", CURRENT_WEEK_TTL_MS),
     standings: (season) => get<StandingsEntry[]>(`/standings?season=${season}`),
+    playoffs: (season) => getOrNull<PlayoffOdds>(`/playoffs?season=${season}`),
     powerRankings: (season) => get<PowerRankingsResponse>(`/power-rankings?season=${season}`),
     predictionsBatch: (season, week) =>
       get<Record<string, GamePrediction>>(`/predictions/${season}/${week}/batch`),

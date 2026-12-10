@@ -5,17 +5,19 @@ import { SITES } from "./lib/sites";
 import { GamesPage } from "./pages/GamesPage";
 import { PlayersPage } from "./pages/PlayersPage";
 import { StandingsPage } from "./pages/StandingsPage";
+import { PlayoffsPage } from "./pages/PlayoffsPage";
 import { TeamHubPage } from "./pages/TeamHubPage";
 import { TrackRecordPage } from "./pages/TrackRecordPage";
 import { Skeleton } from "./predictor-ui";
 import { preloadAll } from "./api/client";
 
-type Tab = "games" | "teams" | "players" | "standings" | "track-record";
+type Tab = "games" | "teams" | "players" | "standings" | "playoffs" | "track-record";
 const TABS: [Tab, string][] = [
   ["games", "Games"],
   ["teams", "Teams"],
   ["players", "Players"],
   ["standings", "Standings"],
+  ["playoffs", "Playoffs"],
   ["track-record", "Track record"],
 ];
 
@@ -50,6 +52,7 @@ const PANEL: Record<Tab, () => ReactNode> = {
   teams: () => <TeamsPage />,
   players: () => <PlayersPage />,
   standings: () => <StandingsPage />,
+  playoffs: () => <PlayoffsPage />,
   "track-record": () => <TrackRecordPage />,
 };
 
