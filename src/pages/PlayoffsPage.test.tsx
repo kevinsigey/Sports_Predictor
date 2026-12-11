@@ -184,6 +184,17 @@ describe("PlayoffsPage", () => {
       expect(text.closest("[aria-hidden]")).toBeNull();
     });
 
+    it("team button shows per-seed odds as visible text", async () => {
+      render(<PlayoffsPage />);
+      fireEvent.click(await screen.findByRole("button", { name: "Seeds" }));
+      const afc = await screen.findByTestId("seeds-AFC");
+      const btn = within(afc).getByRole("button", { name: /BUF/ });
+      expect(btn).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(btn);
+      expect(btn).toHaveAttribute("aria-expanded", "true");
+      expect(within(afc).getByTestId("seed-detail-BUF")).toHaveTextContent("1: 65% · 2: 23% · 3: 9%");
+    });
+
     it("hides seed odds once the field is set", async () => {
       playoffs.mockImplementation(async () => ({ ...nfl, field_set: true }));
       render(<PlayoffsPage />);

@@ -65,10 +65,11 @@ function TitleOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
 function SeedOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
   const { sport } = useSport();
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const confs = [...new Set(teams.map((t) => t.conference).filter((c): c is string => !!c))].sort();
   return (
     <section aria-label="Seed odds">
-      <p className="mb-2 text-xs text-sp-text-faint">Chance of each seed, 1 to 7 left to right, then of making the playoffs.</p>
+      <p className="mb-2 text-xs text-sp-text-faint">Chance of each seed, 1 to 7 left to right, then of making the playoffs. Select a team for exact odds.</p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {confs.map((conf) => {
           const rows = teams.filter((t) => t.conference === conf).sort((a, b) => (b.make_playoffs ?? 0) - (a.make_playoffs ?? 0));
@@ -77,9 +78,11 @@ function SeedOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
               <h4 className="mb-1 text-xs font-medium text-sp-text-faint">{conf}</h4>
               <ul>
                 {(all ? rows : rows.slice(0, PEEK)).map((t) => (
-                  <li key={t.team} className="flex items-center gap-2 py-0.5 text-xs">
+                  <li key={t.team} className="py-0.5 text-xs">
+                  <div className="flex items-center gap-2">
                     <TeamLogo sport={sport} team={t.team} size="sm" />
-                    <span className="w-12 font-medium text-sp-text">{t.team}</span>
+                    <button type="button" aria-expanded={open === t.team} onClick={() => setOpen(open === t.team ? null : t.team)}
+                      className="w-12 text-left font-medium text-sp-text underline decoration-dotted">{t.team}</button>
                     <span className="sr-only">
                       {`${t.team} seed odds: ${[1, 2, 3, 4, 5, 6, 7].map((k) => `seed ${k} ${odds(t.seed_odds?.[String(k)] ?? 0)}`).join(", ")}`}
                     </span>
@@ -94,6 +97,12 @@ function SeedOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
                       })}
                     </span>
                     <span className="w-10 text-right font-mono text-sp-text">{odds(t.make_playoffs)}</span>
+                  </div>
+                  {open === t.team && (
+                    <p data-testid={`seed-detail-${t.team}`} className="pl-8 pt-0.5 font-mono text-sp-text-dim">
+                      {[1, 2, 3, 4, 5, 6, 7].map((k) => `${k}: ${odds(t.seed_odds?.[String(k)] ?? 0)}`).join(" · ")}
+                    </p>
+                  )}
                   </li>
                 ))}
               </ul>
