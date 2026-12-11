@@ -176,6 +176,14 @@ describe("PlayoffsPage", () => {
       expect(screen.getByTestId("seeds-NFC")).toBeInTheDocument();
     });
 
+    it("seed odds are readable without hover", async () => {
+      render(<PlayoffsPage />);
+      fireEvent.click(await screen.findByRole("button", { name: "Seeds" }));
+      const afc = await screen.findByTestId("seeds-AFC");
+      const text = within(afc).getByText(/BUF seed odds: seed 1 65%, seed 2 23%/);
+      expect(text.closest("[aria-hidden]")).toBeNull();
+    });
+
     it("hides seed odds once the field is set", async () => {
       playoffs.mockImplementation(async () => ({ ...nfl, field_set: true }));
       render(<PlayoffsPage />);

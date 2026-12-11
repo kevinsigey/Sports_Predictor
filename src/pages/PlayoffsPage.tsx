@@ -80,6 +80,9 @@ function SeedOdds({ teams }: { teams: PlayoffTeamOdds[] }) {
                   <li key={t.team} className="flex items-center gap-2 py-0.5 text-xs">
                     <TeamLogo sport={sport} team={t.team} size="sm" />
                     <span className="w-12 font-medium text-sp-text">{t.team}</span>
+                    <span className="sr-only">
+                      {`${t.team} seed odds: ${[1, 2, 3, 4, 5, 6, 7].map((k) => `seed ${k} ${odds(t.seed_odds?.[String(k)] ?? 0)}`).join(", ")}`}
+                    </span>
                     <span className="flex flex-1 gap-0.5" aria-hidden>
                       {[1, 2, 3, 4, 5, 6, 7].map((k) => {
                         const p = t.seed_odds?.[String(k)] ?? 0;
