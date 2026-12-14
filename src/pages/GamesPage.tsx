@@ -11,6 +11,7 @@ import { cfbContext, cfbExplain, nflContext, nflExplain } from "../api/client";
 
 const FALLBACK_SEASON = 2026;
 const PREDICTION_CONCURRENCY = 4;
+const GAME_CAP = 12;
 type SortMode = "chronological" | "confidence";
 
 // A full week's worth of games fired as one Promise.all was hammering the
@@ -146,6 +147,10 @@ export function GamesPage() {
     ? Array.from(new Set(games.flatMap((g) => [g.home_conference || "Independent", g.away_conference || "Independent"]))).sort()
     : [];
 
+  // No long scroll: a college week runs past 60 games. Show a dozen until
+  // asked; a new week or filter starts collapsed again.
+  const [showAllGames, setShowAllGames] = useState(false);
+  useEffect(() => setShowAllGames(false), [season, week, conferenceFilter]);
   const filteredGames = conferenceFilter
     ? games.filter((g) => (g.home_conference || "Independent") === conferenceFilter || (g.away_conference || "Independent") === conferenceFilter)
     : games;
@@ -236,7 +241,7 @@ export function GamesPage() {
         <p className="mb-3 text-xs text-pr-text-dim">Kickoff times in {kickoffZones(orderedGames.map((g) => g.gameday))}</p>
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {orderedGames.map((game) => {
+        {(showAllGames ? orderedGames : orderedGames.slice(0, GAME_CAP)).map((game) => {
           const model = toCardModel(game, predictions[game.game_id] ?? null, byId.get(game.game_id), nextIds.has(game.game_id));
           // Started games (finals and games under way) are judged on the
           // week's snapshots, so they wait for those; games to come wait for picks.
@@ -260,6 +265,11 @@ export function GamesPage() {
           );
         })}
       </div>
+      {!showAllGames && orderedGames.length > GAME_CAP && (
+        <button type="button" onClick={() => setShowAllGames(true)} className="mt-4 rounded-pr border border-pr-rule bg-pr-panel px-3 py-1.5 text-xs font-semibold text-pr-text hover:border-pr-accent">
+          Show all {orderedGames.length} games
+        </button>
+      )}
 
       {selectedGame && (
         <GameDetailModal
