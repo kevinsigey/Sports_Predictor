@@ -296,7 +296,7 @@ describe("GameDetailModal", () => {
     };
     const api = mockApi({ gameVerdict: vi.fn().mockResolvedValue(verdict) });
     render(<GameDetailModal game={finalGame} api={api} onClose={() => {}} />);
-    await waitFor(() => expect(screen.getByText("Final: 24–17")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Final: Chiefs 17–24 Ravens")).toBeInTheDocument());
     expect(screen.getByText("Line -2.5")).toBeInTheDocument();
     expect(screen.getByText("Total 46.5")).toBeInTheDocument();
   });

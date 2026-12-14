@@ -123,9 +123,6 @@ export function TrackRecordPage() {
         </p>
       </div>
 
-      {/* Calibration chart as hero: full width under the header, above the record. */}
-      <CalibrationBlock series={model.calibration ?? []} markets={model.markets} />
-
       <RecordBlock id="tr-record" title="Record">
         {games.n_resolved === 0 ? (
           <p className="text-sm text-pr-text-faint">No resolved games yet — check back once this week's games are final.</p>
@@ -150,6 +147,9 @@ export function TrackRecordPage() {
       <RecordBlock id="tr-week" title="By week">
         <WeekStrip weeks={model.weeks ?? []} />
       </RecordBlock>
+
+      {/* Record first, then "does 70% mean 70%" (Kevin, 2026-12-14). */}
+      <CalibrationBlock series={model.calibration ?? []} markets={model.markets} />
 
       <RecordBlock id="tr-recent" title="Latest counted picks">
         <RecentPicks picks={model.recent ?? []} limit={10} moment={moment} />
@@ -184,17 +184,14 @@ export function TrackRecordPage() {
       <details className="rounded-pr border border-pr-rule bg-pr-panel px-4 py-3 text-sm">
         <summary className="cursor-pointer font-semibold text-pr-text">Yardage markets</summary>
         <div className="mt-3">
-          <RecordBlock
-            id="tr-yardage"
-            title="Yardage markets"
-            caption="Mean absolute error: how far off the projected yardage was, per market, in yards."
-          >
+          <div id="tr-yardage">
+            <p className="mb-2 text-xs text-pr-text-faint">Mean absolute error: how far off the projected yardage was, per market, in yards.</p>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               <StatTile label="Passing yards" value={maeText(passing_yards)} sub={biasSub(passing_yards)} />
               <StatTile label="Rushing yards" value={maeText(rushing_yards)} sub={biasSub(rushing_yards)} />
               <StatTile label="Receiving yards" value={maeText(receiving_yards)} sub={biasSub(receiving_yards)} />
             </div>
-          </RecordBlock>
+          </div>
         </div>
       </details>
 
@@ -202,7 +199,8 @@ export function TrackRecordPage() {
       <details className="rounded-pr border border-pr-rule bg-pr-panel px-4 py-3 text-sm">
         <summary className="cursor-pointer font-semibold text-pr-text">By position</summary>
         <div className="mt-3">
-          <RecordBlock id="tr-position" title="By position" caption="Mean absolute error by position group.">
+          <div id="tr-position">
+            <p className="mb-2 text-xs text-pr-text-faint">Mean absolute error by position group.</p>
             <StatTable
               rows={positionRows(player_props)}
               rowKey={(r) => `${r.market}-${r.position}`}
@@ -213,7 +211,7 @@ export function TrackRecordPage() {
                 { key: "mae", label: "MAE (yards)", numeric: true, value: (r) => r.mae },
               ]}
             />
-          </RecordBlock>
+          </div>
         </div>
       </details>
 

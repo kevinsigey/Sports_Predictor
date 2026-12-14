@@ -232,7 +232,7 @@ function Bracket({ data }: { data: PlayoffOdds }) {
   return (
     <section aria-label="Bracket" className="overflow-x-auto">
       {data.field_set === false && data.modal && (
-        <p className="mb-2 text-xs text-sp-text-dim">Most likely bracket · {pct(data.modal.freq)} of sims</p>
+        <p className="mb-2 text-xs text-sp-text-dim">Most likely bracket: the single likeliest path. Even this exact bracket comes up in only {pct(data.modal.freq)} of simulations, so expect some upsets.</p>
       )}
       <div className="grid min-w-[1040px] gap-2" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
         {cols.map(column)}

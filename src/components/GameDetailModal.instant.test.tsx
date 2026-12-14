@@ -149,7 +149,6 @@ function renderModal(sport: string, o: Options = {}) {
       game={o.game ?? startedGame}
       api={api}
       weekPrediction={o.weekPrediction}
-      weekPredictions={o.weekPredictions}
       onClose={() => {}}
       explain={explain}
       sport={sport}
@@ -291,7 +290,9 @@ describe.each(["nfl", "cfb"])("GameDetailModal's instant block (%s)", (sport) =>
     const block = screen.getByTestId("instant-block");
     expect(within(block).getByTestId("tile-moneyline")).toBeInTheDocument();
     expect(within(block).getAllByTestId("pbar-fill")).toHaveLength(2);
-    expect(within(block).getByTestId("record-fill")).toBeInTheDocument();
+    // The week's record strip left the game page (2026-12-14 refine): it is
+    // the week's figure, not this game's; the list page carries it.
+    expect(within(block).queryByTestId("record-fill")).toBeNull();
     expect(within(block).getByText("Ravens is the pick.")).toBeInTheDocument();
 
     // Neither the request the block must never make, nor the one it must never
@@ -324,7 +325,7 @@ describe.each(["nfl", "cfb"])("GameDetailModal's instant block (%s)", (sport) =>
     const before = figureCensus();
     expect(before.find((f) => f.testid === "tile-moneyline")?.count).toBe(1);
     expect(before.find((f) => f.testid === "pbar-fill")?.count).toBe(2);
-    expect(before.find((f) => f.testid === "record-fill")?.count).toBe(1);
+    expect(before.find((f) => f.testid === "record-fill")?.count).toBe(0);
 
     const summary = await askForTheSummary();
     expect(explain).toHaveBeenCalledTimes(1);
@@ -418,7 +419,7 @@ describe.each(["nfl", "cfb"])("GameDetailModal's instant block (%s)", (sport) =>
     expect(accentedAt(screen.getByTestId("instant-block"))).toBe(1);
   });
 
-  it("shows the record with NO pick at all, rather than dropping it", () => {
+  it("says there is no pick when the week has rows but none for this game", () => {
     blockNetwork();
     // A record and no pick is a bundle the block must still render: the record
     // is about past picks, not this fixture, and a guard that required a pick
@@ -426,11 +427,7 @@ describe.each(["nfl", "cfb"])("GameDetailModal's instant block (%s)", (sport) =>
     // so the strip renders and the block says the pick is absent.
     renderModal(sport, { weekPredictions: weekRows });
     const block = screen.getByTestId("instant-block");
-    // The label is the site's copy, and it says what the count is.
-    expect(within(block).getByText(/Picks counted correct/)).toBeInTheDocument();
-    // 5 counted, 4 right. The old tally read 3/4 because it withheld the late
-    // pick; that withholding is the exclusion this reversal removed.
-    expect(within(block).getByText("4/5")).toBeInTheDocument();
+    expect(within(block).queryByText(/Picks counted correct/)).toBeNull();
     expect(within(block).getByText(/no pick/i)).toBeInTheDocument();
     // No moneyline tile and no bar, because there is no pick to state and a bar
     // that accents something claims there is one.
@@ -533,30 +530,6 @@ describe.each(["nfl", "cfb"])("GameDetailModal's instant block (%s)", (sport) =>
     expect(document.body.textContent ?? "").not.toMatch(/Win probabilities|The model picks|The pick was made/);
   });
 
-  it("carries the record, and counts a pick made after kickoff like any other", () => {
-    blockNetwork();
-    renderModal(sport, { weekPrediction: snapshot(), weekPredictions: weekRows });
-    const block = screen.getByTestId("instant-block");
-    // The strip's LABEL is the site's, because `RecordStrip` is the hub's
-    // component and its own label says "picks made before kickoff correct" --
-    // words that would be false of a count including the fifth row, whose pick
-    // was made after its own kickoff.
-    expect(within(block).getByText(/Picks counted correct/)).toBeInTheDocument();
-    expect(within(block).queryByText(/Picks made before kickoff correct/)).toBeNull();
-    // 5 counted, 4 right. The old tally said 3/4, which is the exclusion this
-    // reversal removed (predictor-hub #66): a re-run model must not make a past
-    // game's pick stop counting, or the record empties out on every change.
-    expect(within(block).getByText("4/5")).toBeInTheDocument();
-    // ...with the pre-kickoff subset stated in the same label, since that is the
-    // honest read of live performance and the reader is owed it: 4 of the 5
-    // settled picks were made before their own kickoff, 3 of them right.
-    expect(within(block).getByText(/3 of 4 made before kickoff/)).toBeInTheDocument();
-    // ...and nothing anywhere on the block claims it is held out, which is the
-    // exclusion claim the reversal removed.
-    expect(within(block).queryByText(/not\s+counted/i)).toBeNull();
-    expect(within(block).getByTestId("record-fill")).toBeInTheDocument();
-  });
-
   it("shows the 'made after kickoff' badge, and says the pick counts", () => {
     blockNetwork();
     renderModal(sport, { weekPrediction: snapshot({ rebuilt: true }), weekPredictions: weekRows });
@@ -592,15 +565,6 @@ describe.each(["nfl", "cfb"])("GameDetailModal's instant block (%s)", (sport) =>
     expect(document.body.textContent ?? "").not.toMatch(/72%/);
   });
 
-  it("draws the record as a dash, never 0/0, while the week has resolved nothing", () => {
-    blockNetwork();
-    renderModal(sport, { weekPrediction: snapshot(), weekPredictions: [] });
-    const block = screen.getByTestId("instant-block");
-    expect(within(block).getByText(/Picks counted correct/)).toBeInTheDocument();
-    expect(within(block).queryByTestId("record-fill")).toBeNull();
-    expect(within(block).getByText("—")).toBeInTheDocument();
-    expect(within(block).queryByText("0/0")).toBeNull();
-  });
 });
 
 /**

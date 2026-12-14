@@ -58,14 +58,15 @@ describe("App tab shell", () => {
   it("keeps visited tabs mounted and hides inactive ones instead of unmounting", async () => {
     render(<App />);
     expect(await screen.findByText("No games scheduled for this week.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Teams" }));
-    // The Teams panel opens.
+    // Teams now lives in Standings as its "Team stats" view.
+    expect(screen.queryByRole("tab", { name: "Teams" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Standings" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Team stats" }));
     expect(await screen.findByText("No team stats for 2026 yet.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Players" })).toBeInTheDocument();
     // Games tab content is still in the document, just hidden.
     expect(screen.getByText("No games scheduled for this week.")).toBeInTheDocument();
     expect(document.querySelector('[data-tab="games"]')).toHaveStyle("display: none");
-    expect(document.querySelector('[data-tab="teams"]')).not.toHaveStyle("display: none");
+    expect(document.querySelector('[data-tab="standings"]')).not.toHaveStyle("display: none");
   });
 
   it("starts the cross-sport preload shortly after first paint", async () => {
@@ -118,5 +119,28 @@ describe("App tab shell", () => {
       if (visibilityDescriptor) Object.defineProperty(document, "visibilityState", visibilityDescriptor);
       vi.useRealTimers();
     }
+  });
+});
+
+describe("refine 2026-12-14", () => {
+  it("mounts a tab reached by Back, and never loads a week before the current one is known", async () => {
+    (api.games as ReturnType<typeof vi.fn>).mockClear();
+    window.history.replaceState(null, "", "/?sport=nfl");
+    render(<App />);
+    // Skeleton, not an empty "no games" flash, while the current week loads.
+    expect(screen.getByText("Loading games…")).toBeInTheDocument();
+    expect(screen.queryByText("No games scheduled for this week.")).not.toBeInTheDocument();
+    expect(await screen.findByText("No games scheduled for this week.")).toBeInTheDocument();
+    // Every week the Games page asked for is the current week (7), none for week 1.
+    expect((api.games as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[1])).not.toContain(1);
+    const { act } = await import("@testing-library/react");
+    act(() => {
+      window.history.replaceState(null, "", "/?sport=nfl&tab=standings");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.getByRole("tab", { name: "Standings" })).toHaveAttribute("aria-selected", "true");
+    const panel = document.querySelector<HTMLElement>('[data-tab="standings"]');
+    expect(panel).not.toBeNull();
+    expect(panel!.style.display).toBe("");
   });
 });

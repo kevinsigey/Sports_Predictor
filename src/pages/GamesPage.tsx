@@ -78,7 +78,11 @@ export function GamesPage() {
   // reloadKey: every Try again also re-asks for the current week.
   }, [api, sport, reloadKey]);
 
+  // Wait for the current week (or its failure) before loading a week, so a
+  // cold open does not fetch Week 1 first (a 2 s request thrown away).
+  const weekKnown = currentWeek !== null || currentWeekFailed;
   useEffect(() => {
+    if (!weekKnown) return;
     let cancelled = false;
     setLoading(true); setError(null); setGames([]); setPredictions({}); setWeekPredictions([]); setWeekLoaded(false); setPredictionsSettled(false); setSelectedGame(null);
     // Tracked pre-kickoff verdicts for the week (Called it / Missed and the
@@ -134,7 +138,7 @@ export function GamesPage() {
     }).catch(() => { if (!cancelled) setError("games"); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [api, season, week, reloadKey]);
+  }, [api, season, week, reloadKey, weekKnown]);
 
   const hasConferences = games.some((g) => g.home_conference || g.away_conference);
   // Teams with no conference are filtered as "Independent", so offer it too.
@@ -214,7 +218,7 @@ export function GamesPage() {
           <button type="button" onClick={retry} className="rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-1.5 text-xs font-semibold text-pr-text transition-colors hover:border-pr-accent">Try again</button>
         </div>
       )}
-      {loading && <Skeleton label="Loading games…" />}
+      {(loading || !weekKnown) && <Skeleton label="Loading games…" />}
       {error && <ErrorState message="We couldn't load this week's games. Check your connection and try again." onRetry={retry} />}
       {!loading && !error && predictionsSettled && games.length > 0 && Object.keys(predictions).length === 0 && (
         <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-pr border border-pr-rule bg-pr-panel px-4 py-3 text-sm text-pr-text">
@@ -222,7 +226,7 @@ export function GamesPage() {
           <button type="button" onClick={retry} className="rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-1.5 text-xs font-semibold text-pr-text transition-colors hover:border-pr-accent">Try again</button>
         </div>
       )}
-      {!loading && !error && orderedGames.length === 0 && (
+      {weekKnown && !loading && !error && orderedGames.length === 0 && (
         <p className="text-sm text-pr-text-dim">
           {conferenceFilter && games.length > 0 ? `No ${conferenceFilter} games this week.` : "No games scheduled for this week."}
         </p>
@@ -265,7 +269,6 @@ export function GamesPage() {
           // The rows are already in this page's state (`:86`), so the modal's
           // record strip costs no second week fetch. It reads the same tally the
           // navigator above shows, from the same function.
-          weekPredictions={weekPredictions}
           onClose={() => setSelectedGame(null)}
           sport={sport}
           explain={(s, id) => (s === "cfb" ? cfbExplain(id) : nflExplain(id))}

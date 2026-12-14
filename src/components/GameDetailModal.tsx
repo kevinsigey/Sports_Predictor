@@ -34,7 +34,7 @@ import { boxScoreColumnsFor, buildBoxScoreGroups } from "../lib/boxScoreRows";
 // for the record line. Two functions, one definition each: the card and the
 // modal cannot decide "started" or "the record" differently, because that
 // divergence IS the 68/72 bug.
-import { hasStarted, weekTally } from "../lib/weekCards";
+import { hasStarted } from "../lib/weekCards";
 
 export const MARKET_LABEL = {
   passing_yards: "Pass yds",
@@ -112,10 +112,7 @@ function VerdictBadge({ label, hit }: { label: string; hit: boolean }) {
 // explain: fetches the plain-English summary. Optional on purpose — a site
 // deployed before the explainer exists, or a game it has no summary for, must
 // still open this modal and show everything else in it.
-// weekPredictions: every row of the week, for the record strip. The list page
-// has already fetched them (`GamesPage.tsx:86`); the modal is handed the same
-// array rather than asking again, so opening a game costs no second week fetch.
-interface Props { game: GameSummary; api: SportApi; weekPrediction?: WeekPrediction; weekPredictions?: WeekPrediction[]; onClose: () => void; explain?: (sport: string, id: string) => Promise<Explanation>; loadContext?: (id: string) => Promise<MatchupContext>; sport?: string; }
+interface Props { game: GameSummary; api: SportApi; weekPrediction?: WeekPrediction; onClose: () => void; explain?: (sport: string, id: string) => Promise<Explanation>; loadContext?: (id: string) => Promise<MatchupContext>; sport?: string; }
 
 /** The moment a Sports pick must beat. Both sports here start at kickoff. */
 const MOMENT = "kickoff" as const;
@@ -226,7 +223,7 @@ function panelInput(game: GameSummary, prediction: GamePrediction | null, week: 
   };
 }
 
-export function GameDetailModal({ game, api, weekPrediction, weekPredictions, onClose, explain, loadContext, sport = "nfl" }: Props) {
+export function GameDetailModal({ game, api, weekPrediction, onClose, explain, loadContext, sport = "nfl" }: Props) {
   const [prediction, setPrediction] = useState<GamePrediction | null>(null);
   // Spec §3's signal rows for this fixture. `[]` is the resting state and means
   // "nothing to show", which is also what an empty answer and a rejected request
@@ -342,34 +339,6 @@ export function GameDetailModal({ game, api, weekPrediction, weekPredictions, on
     };
   }, [game, prediction, verdict, weekPrediction, flowState]);
 
-  // The record: this week's COUNTED picks, and the pre-kickoff subset beside
-  // them, from the same `weekTally` the week navigator uses, over the rows the
-  // list page already fetched.
-  //
-  // The LABEL is this site's copy, because `RecordStrip` is the hub's component
-  // and the strip it fills is wordless apart from the label. The label used to
-  // say "Picks made before kickoff correct", which was true only under the
-  // pre-2026-10-01 rule that left a post-kickoff pick out of the count; the
-  // count includes those picks now, so the label says what the count is and
-  // states the subset beside it.
-  //
-  // `null` rather than a zeroed tally while the rows are absent, so the strip
-  // never flashes 0/0 — "0/0" is a claim about a record that does not exist.
-  const record = useMemo(
-    () =>
-      weekPredictions
-        ? (() => {
-            const { hits, settled, preKickoff } = weekTally(weekPredictions);
-            const sub = `${preKickoff.hits} of ${preKickoff.settled} made before ${MOMENT}`;
-            return {
-              label: `Picks counted correct · ${sub}`,
-              hits,
-              settled,
-            };
-          })()
-        : null,
-    [weekPredictions],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -662,6 +631,19 @@ export function GameDetailModal({ game, api, weekPrediction, weekPredictions, on
           </div>
         </div>
         <div className="overflow-y-auto px-6 py-6 space-y-6">
+          {/* Header Matchup */}
+          <div className="flex items-center justify-center gap-10">
+            <div className="flex flex-col items-center gap-1">
+              <TeamName team={game.away_team} size="lg" />
+              {isFinal && <span className="font-mono text-xl font-bold text-sp-text">{game.away_score}</span>}
+            </div>
+            <span className="text-2xl font-black text-sp-text-faint">at</span>
+            <div className="flex flex-col items-center gap-1">
+              <TeamName team={game.home_team} size="lg" />
+              {isFinal && <span className="font-mono text-xl font-bold text-sp-text">{game.home_score}</span>}
+            </div>
+          </div>
+
 
           {/* The signal rows, ABOVE the summary rather than below it: they are
               computed from stored data and cost nothing, so they belong with the
@@ -695,22 +677,9 @@ export function GameDetailModal({ game, api, weekPrediction, weekPredictions, on
               // on the other side of the click, so the modal no longer has to
               // fetch the week a second time to show it: the rows arrive as a
               // prop from the page that already has them.
-              extras={{ tiles, segments: panel.segments, record: record ?? undefined, moment: MOMENT }}
+              extras={{ tiles, segments: panel.segments, moment: MOMENT }}
             />
           )}
-
-          {/* Header Matchup */}
-          <div className="flex items-center justify-center gap-10">
-            <div className="flex flex-col items-center gap-1">
-              <TeamName team={game.away_team} size="lg" />
-              {isFinal && <span className="font-mono text-xl font-bold text-sp-text">{game.away_score}</span>}
-            </div>
-            <span className="text-2xl font-black text-sp-text-faint">at</span>
-            <div className="flex flex-col items-center gap-1">
-              <TeamName team={game.home_team} size="lg" />
-              {isFinal && <span className="font-mono text-xl font-bold text-sp-text">{game.home_score}</span>}
-            </div>
-          </div>
 
           {/* Post-match verdict — did the model call it right? */}
           {isFinal && (
@@ -726,7 +695,7 @@ export function GameDetailModal({ game, api, weekPrediction, weekPredictions, on
               {verdict ? (
                 <div className="flex flex-col gap-2">
                   <p className="font-display text-lg font-semibold tracking-wide text-sp-text">
-                    {`Final: ${verdict.actual_home_score ?? game.home_score}–${verdict.actual_away_score ?? game.away_score}`}
+                    {`Final: ${game.away_team} ${verdict.actual_away_score ?? game.away_score}–${verdict.actual_home_score ?? game.home_score} ${game.home_team}`}
                     {verdict.home_spread_line != null && <span className="ml-2">{`Line ${verdict.home_spread_line}`}</span>}
                     {verdict.total_line != null && <span className="ml-2">{`Total ${verdict.total_line}`}</span>}
                   </p>
@@ -749,14 +718,20 @@ export function GameDetailModal({ game, api, weekPrediction, weekPredictions, on
               belong to the match, so they live here and not on the track
               record page. Renders nothing until the payload carries this
               game's rows, and nothing at all for an unplayed fixture. */}
-          {isFinal && <GamePropGrading grading={propGrading} gameId={game.game_id} />}
+          {isFinal && (
+            <details className="rounded-xl border border-sp-border bg-sp-850/30">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-sp-text">Player prop grades</summary>
+              <div className="p-4 pt-0"><GamePropGrading grading={propGrading} gameId={game.game_id} /></div>
+            </details>
+          )}
 
           {/* Recent form & head-to-head — renders whatever resolved; missing
               data is not an error. */}
           {((homeForm && homeForm.recent_form.length > 0) || (awayForm && awayForm.recent_form.length > 0) || (h2h && h2h.meetings.length > 0)) && (
-            <section>
+            <details className="rounded-xl border border-sp-border bg-sp-850/30">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-sp-text">Recent form &amp; head-to-head</summary>
+            <section className="p-4 pt-0">
               <div className="mb-2">
-                <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-sp-text-faint">Recent form &amp; head-to-head</h3>
                 <p className="text-[12px] text-sp-text-dim">Last five results for each team, plus recent meetings between them.</p>
               </div>
               <div className="flex flex-col gap-3">
@@ -775,6 +750,7 @@ export function GameDetailModal({ game, api, weekPrediction, weekPredictions, on
                 {h2h && h2h.meetings.length > 0 && <HeadToHead meetings={h2h.meetings} />}
               </div>
             </section>
+            </details>
           )}
 
           {/* The model's OTHER markets — today's fresh run, not the pick.
@@ -855,7 +831,9 @@ export function GameDetailModal({ game, api, weekPrediction, weekPredictions, on
               the numbers the old side-by-side yardage cards carried — same
               numbers, one home — which is why the cards are gone and no figure
               is encoded twice. */}
-          <section aria-label="Predicted box score">
+          <details className="rounded-xl border border-sp-border bg-sp-850/30">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-sp-text">Predicted box score</summary>
+          <section aria-label="Predicted box score" className="p-4 pt-0">
             <div className="mb-2 flex items-center justify-between gap-3">
               <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-sp-text-faint">Predicted box score</h3>
               {hasTeamFilter && (
@@ -957,6 +935,7 @@ export function GameDetailModal({ game, api, weekPrediction, weekPredictions, on
               </div>
             )}
           </section>
+          </details>
 
         </div>
       </div>
