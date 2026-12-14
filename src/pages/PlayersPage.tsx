@@ -6,6 +6,8 @@ import { EmptyState, ErrorState, pct, Skeleton, StatTable, type Column } from ".
 import type { HubPlayer, HubPlayersResponse, PlayerPropPrediction, Sport } from "../types";
 import { useSport } from "../context/SportContext";
 
+const PLAYER_CAP = 25;
+
 const FALLBACK_SEASON = 2026;
 
 const POSITION_LABEL: Record<SkillPosition, string> = {
@@ -156,6 +158,13 @@ export function PlayersPage() {
     const q = search.trim().toLowerCase();
     return q ? atPosition.filter((p) => p.name.toLowerCase().includes(q) || p.team.toLowerCase().includes(q)) : atPosition;
   }, [atPosition, search]);
+  // No long scroll (Kevin's rule): college lists run past 1,000 rows. Show the
+  // top EPA rows until asked; a search always shows every match.
+  const [showAll, setShowAll] = useState(false);
+  const shown = useMemo(
+    () => (showAll || search.trim() || visible.length <= PLAYER_CAP ? visible : [...visible].sort((a, b) => (b.epa_total ?? -Infinity) - (a.epa_total ?? -Infinity)).slice(0, PLAYER_CAP)),
+    [visible, showAll, search],
+  );
 
   if (error) return <ErrorState message={`Couldn't load player stats: ${error}`} onRetry={() => setAttempt((n) => n + 1)} />;
   if (!data) return <Skeleton label="Loading players…" />;
@@ -209,7 +218,7 @@ export function PlayersPage() {
             key={pos}
             type="button"
             aria-pressed={pos === position}
-            onClick={() => setPosition(pos)}
+            onClick={() => { setPosition(pos); setShowAll(false); }}
             className={`rounded-pr px-3 py-1 font-pr-display text-sm font-semibold uppercase tracking-wide ${pos === position ? "bg-pr-accent text-pr-accent-ink" : "text-pr-text-dim hover:text-pr-text"}`}
           >
             {pos}
@@ -223,14 +232,21 @@ export function PlayersPage() {
           action={search ? { label: "Clear search", onClick: () => setSearch("") } : undefined}
         />
       ) : (
+        <>
         <StatTable
           key={position}
-          rows={visible}
+          rows={shown}
           columns={cols}
           rowKey={(p) => p.player_id}
           initialSort={{ key: "epa", dir: "desc" }}
           caption={`${data.season} ${POSITION_LABEL[position].toLowerCase()}`}
         />
+        {shown.length < visible.length && (
+          <button type="button" onClick={() => setShowAll(true)} className="mt-3 rounded-pr border border-pr-rule bg-pr-panel px-3 py-1.5 text-xs font-semibold text-pr-text hover:border-pr-accent">
+            Showing the top {shown.length} by EPA · Show all {visible.length.toLocaleString()}
+          </button>
+        )}
+        </>
       )}
     </div>
   );

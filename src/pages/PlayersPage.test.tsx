@@ -90,6 +90,18 @@ describe("PlayersPage", () => {
     expect(cells[cells.length - 1].textContent).toBe("—");
   });
 
+  it("shows the top 25 by EPA until asked for the rest (no long scroll)", async () => {
+    const many = Array.from({ length: 40 }, (_, i) => player(`q${i}`, `Quarterback ${i}`, "QB", i));
+    vi.mocked(api.hubPlayers).mockResolvedValueOnce({ season: 2026, players: many, leaderboards: { QB: [], RB: [], WR: [], TE: [] } });
+    render(<PlayersPage />);
+    await screen.findByRole("table");
+    expect(within(table()).getAllByRole("row")).toHaveLength(26); // header + 25
+    expect(within(table()).getByText("Quarterback 39")).toBeInTheDocument();
+    expect(within(table()).queryByText("Quarterback 0")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Show all 40/ }));
+    expect(within(table()).getAllByRole("row")).toHaveLength(41);
+  });
+
   it("narrows by name search", async () => {
     render(<PlayersPage />);
     await screen.findByRole("table");
