@@ -65,6 +65,29 @@ export interface CbbTournament {
   teams: CbbTournamentTeam[]; // p_title descending; only teams with p_make >= 0.005
 }
 
+/** One graded pick (CBB_Predictor pipeline/ledger.py): the earliest recorded, never replaced. */
+export interface CbbPick {
+  date: string;
+  home: string;
+  away: string;
+  pick: string; // the team the model favoured
+  prob: number; // its win probability
+  home_pts: number;
+  away_pts: number;
+  hit: boolean;
+  made_at: string; // ISO time the pick was recorded
+  tip_off: string | null;
+  pre_tip: boolean; // proven made before tip-off
+}
+
+export interface CbbResults {
+  counted: { correct: number; n: number }; // every graded pick
+  pre_tip: { correct: number; n: number };
+  margin_mae: number | null;
+  vs_market: { n: number; model_brier: number; market_brier: number } | null;
+  picks: CbbPick[]; // newest first, at most 200
+}
+
 export interface CbbSnapshot {
   generated_at: string;
   asof: string;
@@ -72,4 +95,5 @@ export interface CbbSnapshot {
   games: CbbGame[];
   rankings: CbbRanking[];
   tournament?: CbbTournament | null; // absent or null until the Phase 4 backtest gate passes
+  results?: CbbResults | null; // absent on snapshots before the ledger
 }
