@@ -116,3 +116,11 @@ describe("CbbGamesPage empty slate", () => {
     spy.mockRestore();
   });
 });
+
+describe("CbbGamesPage game detail", () => {
+  it("opens a game's detail from its row", async () => {
+    await renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /Houston vs #1 Duke/ }));
+    expect(screen.getByRole("dialog", { name: "Houston vs Duke" })).toHaveTextContent("Model pick");
+  });
+});

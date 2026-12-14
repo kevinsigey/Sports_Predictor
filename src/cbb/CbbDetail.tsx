@@ -1,0 +1,197 @@
+import { useState, type ReactNode } from "react";
+import { kickoff, pct, signed, stat } from "../predictor-ui";
+import { FullView } from "./FullView";
+import type { CbbGame, CbbRanking, CbbSnapshot } from "./types";
+
+const DASH = "—";
+const MINUS = "−";
+
+function ordinal(n: number): string {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th";
+  return `${n}${s}`;
+}
+
+/** National place on one rating; Def is points allowed, so lower ranks higher. */
+function place(rankings: CbbRanking[], team: string, key: "net" | "off" | "dfn" | "tempo"): number {
+  const sorted = [...rankings].sort((a, b) => (key === "dfn" ? a[key] - b[key] : b[key] - a[key]));
+  return sorted.findIndex((r) => r.team === team) + 1;
+}
+
+function label(name: string, rank: number | null): string {
+  return rank == null ? name : `#${rank} ${name}`;
+}
+
+const sectionCls = "rounded-pr border border-pr-rule bg-pr-panel p-3";
+const headCls = "mb-2 font-pr-display text-xs font-semibold uppercase tracking-wide text-pr-text-dim";
+
+const RATINGS: [string, "net" | "off" | "dfn" | "tempo"][] = [["Net", "net"], ["Off", "off"], ["Def", "dfn"], ["Tempo", "tempo"]];
+const ROUNDS: [string, "p_r32" | "p_s16" | "p_e8" | "p_f4" | "p_final" | "p_title"][] = [
+  ["R32", "p_r32"], ["S16", "p_s16"], ["E8", "p_e8"], ["F4", "p_f4"], ["Final", "p_final"], ["Title", "p_title"],
+];
+
+export function CbbTeamView({ snapshot, team, onClose, onGame }: {
+  snapshot: CbbSnapshot; team: string; onClose: () => void; onGame: (g: CbbGame) => void;
+}) {
+  const r = snapshot.rankings.find((x) => x.team === team);
+  const t = snapshot.tournament?.teams.find((x) => x.team === team);
+  const games = snapshot.games.filter((g) => g.home === team || g.away === team);
+  const header = [r ? `#${r.rank}` : null, r ? `${r.wins}-${r.losses}` : null, t?.conf ?? null].filter(Boolean).join(" · ");
+  return (
+    <FullView title={team} onClose={onClose}>
+      <div className="mx-auto flex max-w-3xl flex-col gap-3">
+        <p className="text-sm text-pr-text-dim">{header || DASH}</p>
+        {r && (
+          <section className={sectionCls}>
+            <h3 className={headCls}>Ratings · per 100 possessions</h3>
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {RATINGS.map(([name, key]) => (
+                <div key={name} data-testid={`rating-${name}`}>
+                  <dt className="text-xs text-pr-text-dim">{name}</dt>
+                  <dd className="font-mono text-lg tabular-nums text-pr-text">
+                    {key === "net" ? signed(r.net) : stat(r[key])}
+                    <span className="ml-2 text-xs text-pr-text-dim">{ordinal(place(snapshot.rankings, team, key))}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+        {snapshot.tournament && (
+          <section className={sectionCls}>
+            <h3 className={headCls}>Tournament outlook</h3>
+            {t ? (
+              <>
+                <p className="mb-2 text-sm text-pr-text">
+                  Makes the field {pct(t.p_make)} · likely seed {t.seed_mode ?? DASH}
+                  {t.kalshi_title != null && <span className="text-pr-text-dim"> · Kalshi title {pct(t.kalshi_title)}</span>}
+                </p>
+                <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {ROUNDS.map(([name, key]) => (
+                    <div key={name} data-testid={`round-${name}`}>
+                      <dt className="text-xs text-pr-text-dim">{name}</dt>
+                      <dd className="font-mono tabular-nums text-pr-text">{pct(t[key])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            ) : (
+              <p className="text-sm text-pr-text-dim">Under 1% to make the field.</p>
+            )}
+          </section>
+        )}
+        <section className={sectionCls}>
+          <h3 className={headCls}>Next games</h3>
+          {games.length === 0 ? (
+            <p className="text-sm text-pr-text-dim">No games in the next two days.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {games.map((g) => {
+                const home = g.home === team;
+                const opp = home ? label(g.away, g.away_rank) : label(g.home, g.home_rank);
+                const where = g.neutral ? "vs" : home ? "vs" : "at";
+                return (
+                  <li key={`${g.date}-${g.home}-${g.away}`}>
+                    <button type="button" onClick={() => onGame(g)}
+                      className="flex w-full flex-wrap items-baseline gap-x-3 rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-2 text-left text-sm text-pr-text hover:border-pr-accent">
+                      <span className="font-mono text-lg tabular-nums">{pct(home ? g.home_win_prob : 1 - g.home_win_prob)}</span>
+                      <span>{where} {opp}</span>
+                      <span className="text-pr-text-dim">{kickoff(g.date)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </FullView>
+  );
+}
+
+export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
+  snapshot: CbbSnapshot; game: CbbGame; onClose: () => void; onTeam: (team: string) => void;
+}) {
+  const home = snapshot.rankings.find((x) => x.team === g.home);
+  const away = snapshot.rankings.find((x) => x.team === g.away);
+  const fav = g.pred_margin >= 0 ? g.home : g.away;
+  const line = Math.abs(g.pred_margin) < 0.5 ? "Pick" : `${fav} ${MINUS}${Math.abs(g.pred_margin).toFixed(1)}`;
+  const homePts = Math.round((g.pred_total + g.pred_margin) / 2);
+  const awayPts = Math.round((g.pred_total - g.pred_margin) / 2);
+  const score = homePts >= awayPts ? `${g.home} ${homePts} · ${g.away} ${awayPts}` : `${g.away} ${awayPts} · ${g.home} ${homePts}`;
+  const market = g.edge == null || g.kalshi_home_prob == null
+    ? `Kalshi ${DASH} · edge ${DASH}`
+    : `Kalshi ${pct(g.kalshi_home_prob)} · edge +${(Math.abs(g.edge) * 100).toFixed(1)} pts on ${g.edge >= 0 ? g.home : g.away}`;
+  const rows: [string, (r: CbbRanking) => ReactNode][] = [
+    ["Rank", (r) => r.rank],
+    ["Record", (r) => `${r.wins}-${r.losses}`],
+    ["Net", (r) => signed(r.net)],
+    ["Off", (r) => stat(r.off)],
+    ["Def", (r) => stat(r.dfn)],
+    ["Tempo", (r) => stat(r.tempo)],
+  ];
+  const teamBtn = (name: string) => (
+    <button type="button" onClick={() => onTeam(name)} className="font-semibold text-pr-text underline-offset-2 hover:underline">{name}</button>
+  );
+  return (
+    <FullView title={`${g.away} ${g.neutral ? "vs" : "at"} ${g.home}`} onClose={onClose}>
+      <div className="mx-auto flex max-w-3xl flex-col gap-3">
+        <p className="text-sm text-pr-text-dim">{kickoff(g.date)} · {g.neutral ? "Neutral site" : `Home court: ${g.home}`}</p>
+        <section className={sectionCls}>
+          <h3 className={headCls}>Model pick</h3>
+          <p className="font-pr-display text-xl font-semibold text-pr-text">
+            {g.away} {pct(1 - g.home_win_prob)} · {g.home} {pct(g.home_win_prob)}
+          </p>
+          <p data-testid="proj-score" className="text-sm text-pr-text">Projected {score}</p>
+          <p className="text-sm text-pr-text-dim">{line} · total {stat(g.pred_total)}</p>
+          <p className="text-sm text-pr-text-dim">{market}</p>
+        </section>
+        <section className={sectionCls}>
+          <h3 className={headCls}>Why · ratings per 100 possessions</h3>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-pr-text-dim">
+                <th className="pb-1 font-medium"><span className="sr-only">Rating</span></th>
+                <th className="pb-1 text-right font-medium">{teamBtn(g.away)}</th>
+                <th className="pb-1 text-right font-medium">{teamBtn(g.home)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([name, fmt]) => (
+                <tr key={name} aria-label={name} className="border-t border-pr-rule/40">
+                  <th scope="row" className="py-1 text-left text-xs font-medium text-pr-text-dim">{name}</th>
+                  <td className="py-1 text-right font-mono tabular-nums text-pr-text">{away ? fmt(away) : DASH}</td>
+                  <td className="py-1 text-right font-mono tabular-nums text-pr-text">{home ? fmt(home) : DASH}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </FullView>
+  );
+}
+
+type Detail = { kind: "team"; team: string } | { kind: "game"; game: CbbGame } | null;
+
+/** One detail panel per page: a team or a game, each linking to the other. */
+export function useCbbDetail(snapshot: CbbSnapshot | null) {
+  const [detail, setDetail] = useState<Detail>(null);
+  const close = () => setDetail(null);
+  const showTeam = (team: string) => setDetail({ kind: "team", team });
+  const showGame = (game: CbbGame) => setDetail({ kind: "game", game });
+  const panel = !snapshot || !detail ? null
+    : detail.kind === "team"
+      ? <CbbTeamView snapshot={snapshot} team={detail.team} onClose={close} onGame={showGame} />
+      : <CbbGameView snapshot={snapshot} game={detail.game} onClose={close} onTeam={showTeam} />;
+  return { showTeam, showGame, panel };
+}
+
+/** A team name that opens its team page. */
+export function TeamLink({ name, onOpen }: { name: string; onOpen: (team: string) => void }) {
+  return (
+    <button type="button" onClick={() => onOpen(name)}
+      className="text-left font-medium text-pr-text underline-offset-2 hover:text-pr-accent hover:underline">
+      {name}
+    </button>
+  );
+}

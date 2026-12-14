@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { EmptyState, ErrorState, Skeleton, kickoff, pct, stat } from "../predictor-ui";
 import { loadCbbSnapshot } from "./api";
 import { FullView } from "./FullView";
+import { useCbbDetail } from "./CbbDetail";
 import type { CbbGame, CbbSnapshot } from "./types";
 
 const PEEK = 5;
@@ -48,10 +49,11 @@ function groupByDate(games: CbbGame[]): [string, CbbGame[]][] {
   return [...groups];
 }
 
-function GameRow({ g }: { g: CbbGame }) {
+function GameRow({ g, onGame }: { g: CbbGame; onGame: (g: CbbGame) => void }) {
   return (
-    <li data-testid={`cbb-game-${g.home_espn_id}`}
-      className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 rounded-pr border border-pr-rule bg-pr-panel px-3 py-2 text-sm text-pr-text">
+    <li data-testid={`cbb-game-${g.home_espn_id}`}>
+      <button type="button" onClick={() => onGame(g)}
+        className="flex w-full min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 rounded-pr border border-pr-rule bg-pr-panel px-3 py-2 text-left text-sm text-pr-text hover:border-pr-accent">
       <span title="Home win probability" className="font-pr-display text-xl font-semibold tabular-nums text-pr-text">
         {pct(g.home_win_prob)}
       </span>
@@ -59,18 +61,19 @@ function GameRow({ g }: { g: CbbGame }) {
       <span className="text-pr-text-dim">{favLine(g)}</span>
       <span className="text-pr-text-dim">Kalshi {g.kalshi_home_prob == null ? DASH : pct(g.kalshi_home_prob)}</span>
       <span className="text-pr-text-dim">Edge {edgeText(g.edge)}</span>
+      </button>
     </li>
   );
 }
 
-function GameGroups({ games }: { games: CbbGame[] }) {
+function GameGroups({ games, onGame }: { games: CbbGame[]; onGame: (g: CbbGame) => void }) {
   return (
     <>
       {groupByDate(games).map(([date, rows]) => (
         <section key={date}>
           <h3 className="mb-2 font-pr-display text-xs font-semibold uppercase tracking-wide text-pr-text-dim">{kickoff(date)}</h3>
           <ul className="flex flex-col gap-2">
-            {rows.map((g) => <GameRow key={`${g.date}-${g.home}-${g.away}`} g={g} />)}
+            {rows.map((g) => <GameRow key={`${g.date}-${g.home}-${g.away}`} g={g} onGame={onGame} />)}
           </ul>
         </section>
       ))}
@@ -84,6 +87,7 @@ export function CbbGamesPage() {
   const [onlyMarket, setOnlyMarket] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const { showGame, panel } = useCbbDetail(snapshot);
 
   useEffect(() => {
     let cancelled = false;
@@ -130,7 +134,7 @@ export function CbbGamesPage() {
         <EmptyState message={onlyMarket ? "No games with a Kalshi market yet." : "No games in the next two days."} />
       ) : (
         <>
-          <GameGroups games={games.slice(0, PEEK)} />
+          <GameGroups games={games.slice(0, PEEK)} onGame={showGame} />
           {games.length > PEEK && (
             <button type="button" onClick={() => setAllOpen(true)}
               className="w-fit rounded-pr border border-pr-rule bg-pr-panel px-3 py-1.5 text-sm font-semibold text-pr-text hover:border-pr-accent">
@@ -142,9 +146,10 @@ export function CbbGamesPage() {
 
       {allOpen && (
         <FullView title="All games" onClose={() => setAllOpen(false)}>
-          <GameGroups games={games} />
+          <GameGroups games={games} onGame={showGame} />
         </FullView>
       )}
+      {panel}
     </div>
   );
 }
