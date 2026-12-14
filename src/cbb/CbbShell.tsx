@@ -4,18 +4,20 @@ import { SITES } from "../lib/sites";
 import { CbbGamesPage } from "./CbbGamesPage";
 import { CbbRankingsPage } from "./CbbRankingsPage";
 import { CbbTournamentPage } from "./CbbTournamentPage";
+import { CbbTrackRecordPage } from "./CbbTrackRecordPage";
 
-type CbbTab = "games" | "rankings" | "tournament";
-const TABS: [CbbTab, string][] = [["games", "Games"], ["rankings", "Rankings"], ["tournament", "Tournament"]];
+type CbbTab = "games" | "rankings" | "tournament" | "record";
+const TABS: [CbbTab, string][] = [["games", "Games"], ["rankings", "Rankings"], ["tournament", "Tournament"], ["record", "Track record"]];
 const PANEL: Record<CbbTab, () => ReactNode> = {
   games: () => <CbbGamesPage />,
   rankings: () => <CbbRankingsPage />,
   tournament: () => <CbbTournamentPage />,
+  record: () => <CbbTrackRecordPage />,
 };
 
 function tabFromSearch(search: string): CbbTab {
   const tab = new URLSearchParams(search).get("tab");
-  return tab === "rankings" ? "rankings" : tab === "tournament" ? "tournament" : "games";
+  return TABS.some(([id]) => id === tab) ? (tab as CbbTab) : "games";
 }
 
 /** ?sport=cbb: its own tabs, fed by one snapshot (src/cbb/api.ts), not the football API. */

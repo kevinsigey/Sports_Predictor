@@ -100,3 +100,11 @@ describe("CbbTournamentPage with no tournament", () => {
     });
   }
 });
+
+describe("CbbTournamentPage team page", () => {
+  it("opens a team's page from its name", async () => {
+    await renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Illinois" }));
+    expect(screen.getByRole("dialog", { name: "Illinois" })).toHaveTextContent("Makes the field");
+  });
+});

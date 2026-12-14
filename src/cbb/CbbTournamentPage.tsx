@@ -3,12 +3,13 @@ import { EmptyState, ErrorState, Skeleton } from "../predictor-ui";
 import { kickoff, pct, pctFine } from "../predictor-ui/fmt";
 import { loadCbbSnapshot } from "./api";
 import { FullView } from "./FullView";
+import { TeamLink, useCbbDetail } from "./CbbDetail";
 import type { CbbSnapshot, CbbTournamentTeam } from "./types";
 
 const DASH = "—";
 const PEEK = 5;
 
-function TournamentTable({ rows, full = false }: { rows: CbbTournamentTeam[]; full?: boolean }) {
+function TournamentTable({ rows, full = false, onTeam }: { rows: CbbTournamentTeam[]; full?: boolean; onTeam: (team: string) => void }) {
   // R32/S16/E8 are the first columns to drop on a 375px screen (DESIGN-RULES 11).
   const narrow = "hidden sm:table-cell";
   const num = "py-1.5 pr-2 text-right font-mono tabular-nums";
@@ -45,7 +46,7 @@ function TournamentTable({ rows, full = false }: { rows: CbbTournamentTeam[]; fu
       <tbody>
         {rows.map((t) => (
           <tr key={t.team} className="border-t border-pr-rule/40">
-            <td className="py-1.5 pr-2 font-medium text-pr-text">{t.team}</td>
+            <td className="py-1.5 pr-2"><TeamLink name={t.team} onOpen={onTeam} /></td>
             <td className={`py-1.5 pr-2 ${dim}`}>{t.conf}</td>
             {full ? (
               <>
@@ -82,6 +83,7 @@ export function CbbTournamentPage() {
   const [attempt, setAttempt] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState("");
+  const { showTeam, panel } = useCbbDetail(snapshot);
   const filterId = useId();
 
   useEffect(() => {
@@ -108,7 +110,7 @@ export function CbbTournamentPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-2 p-4">
       <section className="rounded-pr border border-pr-rule bg-pr-panel p-4">
         <h2 className="font-pr-display text-lg font-semibold uppercase tracking-wide text-pr-text">Tournament outlook</h2>
-        <TournamentTable rows={ranked.slice(0, PEEK)} />
+        <TournamentTable rows={ranked.slice(0, PEEK)} onTeam={showTeam} />
         {ranked.length > PEEK && <button type="button" onClick={() => setShowAll(true)}
           className="mt-3 rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-1.5 text-xs font-semibold text-pr-text transition-colors hover:border-pr-accent">
           Show all {ranked.length} teams
@@ -132,10 +134,11 @@ export function CbbTournamentPage() {
               className="rounded-pr border border-pr-rule bg-pr-panel px-2 py-1.5 text-sm text-pr-text placeholder:text-pr-text-faint focus:border-pr-accent focus:outline-none" />
           </div>
           <div className="overflow-x-auto">
-            <TournamentTable rows={filtered} full />
+            <TournamentTable rows={filtered} full onTeam={showTeam} />
           </div>
         </FullView>
       )}
+      {panel}
     </div>
   );
 }

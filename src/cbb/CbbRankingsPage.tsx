@@ -2,11 +2,12 @@ import { useEffect, useId, useState } from "react";
 import { EmptyState, ErrorState, Skeleton } from "../predictor-ui";
 import { loadCbbSnapshot } from "./api";
 import { FullView } from "./FullView";
+import { TeamLink, useCbbDetail } from "./CbbDetail";
 import type { CbbRanking, CbbSnapshot } from "./types";
 
 const DEF_HINT = "Points allowed per 100 possessions relative to the league; lower is better";
 
-function RankingsTable({ rows, full }: { rows: CbbRanking[]; full?: boolean }) {
+function RankingsTable({ rows, full, onTeam }: { rows: CbbRanking[]; full?: boolean; onTeam: (team: string) => void }) {
   // Off/Def/Tempo are the first columns to drop on a 375px screen (DESIGN-RULES 11).
   const narrow = full ? "" : "hidden sm:table-cell";
   return (
@@ -26,7 +27,7 @@ function RankingsTable({ rows, full }: { rows: CbbRanking[]; full?: boolean }) {
         {rows.map((r) => (
           <tr key={r.rank} className="border-t border-pr-rule/40">
             <td className="py-1.5 pr-2 font-mono text-pr-text-dim">{r.rank}</td>
-            <td className="py-1.5 pr-2 font-medium text-pr-text">{r.team}</td>
+            <td className="py-1.5 pr-2"><TeamLink name={r.team} onOpen={onTeam} /></td>
             <td className="py-1.5 pr-2 text-right font-mono tabular-nums text-pr-text">
               {r.net >= 0 ? "+" : ""}{r.net.toFixed(1)}
             </td>
@@ -48,6 +49,7 @@ export function CbbRankingsPage() {
   const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState("");
   const filterId = useId();
+  const { showTeam, panel } = useCbbDetail(snapshot);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,7 +74,7 @@ export function CbbRankingsPage() {
         <p className="mb-3 text-xs text-pr-text-dim">
           Opponent-adjusted points per 100 possessions, fitted through {snapshot.asof}.
         </p>
-        <RankingsTable rows={ranked.slice(0, 5)} />
+        <RankingsTable rows={ranked.slice(0, 5)} onTeam={showTeam} />
         <button type="button" onClick={() => setShowAll(true)}
           className="mt-3 rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-1.5 text-xs font-semibold text-pr-text transition-colors hover:border-pr-accent">
           Show all {ranked.length} teams
@@ -86,10 +88,11 @@ export function CbbRankingsPage() {
               className="rounded-pr border border-pr-rule bg-pr-panel px-2 py-1.5 text-sm text-pr-text placeholder:text-pr-text-faint focus:border-pr-accent focus:outline-none" />
           </div>
           <div className="overflow-x-auto">
-            <RankingsTable rows={filtered} full />
+            <RankingsTable rows={filtered} full onTeam={showTeam} />
           </div>
         </FullView>
       )}
+      {panel}
     </div>
   );
 }

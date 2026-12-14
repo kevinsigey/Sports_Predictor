@@ -60,3 +60,11 @@ describe("CbbRankingsPage", () => {
     expect(within(rows[0]).getByText("Duke")).toBeInTheDocument();
   });
 });
+
+describe("CbbRankingsPage team page", () => {
+  it("opens a team's page from its name", async () => {
+    render(<CbbRankingsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Duke" }));
+    expect(screen.getByRole("dialog", { name: "Duke" })).toHaveTextContent("Next games");
+  });
+});

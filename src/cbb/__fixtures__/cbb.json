@@ -688,5 +688,114 @@
         "kalshi_title": null
       }
     ]
+  },
+  "results": {
+    "counted": {
+      "correct": 6,
+      "n": 7
+    },
+    "pre_tip": {
+      "correct": 5,
+      "n": 5
+    },
+    "margin_mae": 9.96,
+    "vs_market": {
+      "n": 6,
+      "model_brier": 0.1561,
+      "market_brier": 0.1531
+    },
+    "picks": [
+      {
+        "date": "2026-12-09",
+        "home": "Duke",
+        "away": "Kansas",
+        "pick": "Duke",
+        "prob": 0.7,
+        "home_pts": 80,
+        "away_pts": 70,
+        "hit": true,
+        "made_at": "2026-12-08T15:00:00+00:00",
+        "tip_off": "2026-12-10T00:00:00Z",
+        "pre_tip": true
+      },
+      {
+        "date": "2026-12-08",
+        "home": "Duke",
+        "away": "Kansas",
+        "pick": "Duke",
+        "prob": 0.7,
+        "home_pts": 80,
+        "away_pts": 90,
+        "hit": false,
+        "made_at": "2026-12-07T15:00:00+00:00",
+        "tip_off": "2026-12-08T23:00:00Z",
+        "pre_tip": false
+      },
+      {
+        "date": "2026-12-07",
+        "home": "Duke",
+        "away": "Kansas",
+        "pick": "Duke",
+        "prob": 0.7,
+        "home_pts": 80,
+        "away_pts": 70,
+        "hit": true,
+        "made_at": "2026-12-06T15:00:00+00:00",
+        "tip_off": null,
+        "pre_tip": false
+      },
+      {
+        "date": "2026-12-06",
+        "home": "Duke",
+        "away": "Kansas",
+        "pick": "Duke",
+        "prob": 0.7,
+        "home_pts": 80,
+        "away_pts": 70,
+        "hit": true,
+        "made_at": "2026-12-05T15:00:00+00:00",
+        "tip_off": null,
+        "pre_tip": true
+      },
+      {
+        "date": "2026-12-05",
+        "home": "Duke",
+        "away": "Kansas",
+        "pick": "Duke",
+        "prob": 0.7,
+        "home_pts": 80,
+        "away_pts": 70,
+        "hit": true,
+        "made_at": "2026-12-04T15:00:00+00:00",
+        "tip_off": null,
+        "pre_tip": true
+      },
+      {
+        "date": "2026-12-04",
+        "home": "Duke",
+        "away": "Kansas",
+        "pick": "Duke",
+        "prob": 0.7,
+        "home_pts": 80,
+        "away_pts": 70,
+        "hit": true,
+        "made_at": "2026-12-03T15:00:00+00:00",
+        "tip_off": null,
+        "pre_tip": true
+      },
+      {
+        "date": "2026-12-03",
+        "home": "Duke",
+        "away": "Kansas",
+        "pick": "Duke",
+        "prob": 0.7,
+        "home_pts": 80,
+        "away_pts": 70,
+        "hit": true,
+        "made_at": "2026-12-02T15:00:00+00:00",
+        "tip_off": null,
+        "pre_tip": true
+      }
+    ]
   }
 }
