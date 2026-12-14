@@ -3,13 +3,19 @@ import { AppFrame } from "../predictor-ui";
 import { SITES } from "../lib/sites";
 import { CbbGamesPage } from "./CbbGamesPage";
 import { CbbRankingsPage } from "./CbbRankingsPage";
+import { CbbTournamentPage } from "./CbbTournamentPage";
 
-type CbbTab = "games" | "rankings";
-const TABS: [CbbTab, string][] = [["games", "Games"], ["rankings", "Rankings"]];
-const PANEL: Record<CbbTab, () => ReactNode> = { games: () => <CbbGamesPage />, rankings: () => <CbbRankingsPage /> };
+type CbbTab = "games" | "rankings" | "tournament";
+const TABS: [CbbTab, string][] = [["games", "Games"], ["rankings", "Rankings"], ["tournament", "Tournament"]];
+const PANEL: Record<CbbTab, () => ReactNode> = {
+  games: () => <CbbGamesPage />,
+  rankings: () => <CbbRankingsPage />,
+  tournament: () => <CbbTournamentPage />,
+};
 
 function tabFromSearch(search: string): CbbTab {
-  return new URLSearchParams(search).get("tab") === "rankings" ? "rankings" : "games";
+  const tab = new URLSearchParams(search).get("tab");
+  return tab === "rankings" ? "rankings" : tab === "tournament" ? "tournament" : "games";
 }
 
 /** ?sport=cbb: its own tabs, fed by one snapshot (src/cbb/api.ts), not the football API. */

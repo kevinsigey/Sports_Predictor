@@ -32,10 +32,37 @@ export interface CbbRanking {
   espn_id: string | null;
   net: number;
   off: number;
-  dfn: number; // points allowed per 100 relative to league: lower is better
+  dfn: number; // points allowed per 100 possessions: lower is better
   tempo: number;
   wins: number;
   losses: number;
+}
+
+/** One team's projected tournament path (CBB_Predictor docs/preregistration-phase4.md). */
+export interface CbbTournamentTeam {
+  team: string;
+  espn_id: string | null;
+  conf: string;
+  p_make: number; // P(in the 76-team field)
+  seed_mode: number | null; // most likely seed when in the field
+  p_r32: number; // P(reach the round of 32); opening-round teams must win that game first
+  p_s16: number;
+  p_e8: number;
+  p_f4: number;
+  p_final: number;
+  p_title: number;
+  kalshi_title: number | null; // KXMARMAD mid, a comparison only
+}
+
+export interface CbbTournament {
+  as_of: string; // ISO time the projection ran
+  selection_sunday: string; // YYYY-MM-DD
+  days_to_selection: number;
+  scenarios: number;
+  sims_per_scenario: number;
+  drift_sd: number; // SD of net-rating drift to Selection Sunday, points per 100
+  backtest: { years: number; model_logloss: number; seed_logloss: number };
+  teams: CbbTournamentTeam[]; // p_title descending; only teams with p_make >= 0.005
 }
 
 export interface CbbSnapshot {
@@ -44,4 +71,5 @@ export interface CbbSnapshot {
   model: CbbModel;
   games: CbbGame[];
   rankings: CbbRanking[];
+  tournament?: CbbTournament | null; // absent or null until the Phase 4 backtest gate passes
 }
