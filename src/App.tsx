@@ -6,16 +6,13 @@ import { GamesPage } from "./pages/GamesPage";
 import { PlayersPage } from "./pages/PlayersPage";
 import { StandingsPage } from "./pages/StandingsPage";
 import { PlayoffsPage } from "./pages/PlayoffsPage";
-import { TeamHubPage } from "./pages/TeamHubPage";
 import { TrackRecordPage } from "./pages/TrackRecordPage";
-import { Skeleton } from "./predictor-ui";
 import { preloadAll } from "./api/client";
 import { CbbShell } from "./cbb/CbbShell";
 
-type Tab = "games" | "teams" | "players" | "standings" | "playoffs" | "track-record";
+type Tab = "games" | "players" | "standings" | "playoffs" | "track-record";
 const TABS: [Tab, string][] = [
   ["games", "Games"],
-  ["teams", "Teams"],
   ["players", "Players"],
   ["standings", "Standings"],
   ["playoffs", "Playoffs"],
@@ -25,32 +22,14 @@ const TABS: [Tab, string][] = [
 function tabFromSearch(search: string): Tab {
   const params = new URLSearchParams(search);
   const t = params.get("tab");
-  if (t === "hub") return "teams"; // old Data Hub deep link -> Teams
+  // Teams folded into Standings (its "Team stats" view); old links land there.
+  if (t === "hub" || t === "teams") return "standings";
   if (TABS.some(([id]) => id === t)) return t as Tab;
   return "games";
 }
 
-// The Teams panel resolves its own season; every other
-// panel reads what it needs from SportContext.
-function TeamsPage() {
-  const { api, sport } = useSport();
-  const [season, setSeason] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api.currentWeek()
-      .then((cw) => { if (!cancelled) setSeason(cw.season); })
-      .catch(() => { if (!cancelled) setSeason(null); });
-    return () => { cancelled = true; };
-  }, [api]);
-
-  if (season == null) return <Skeleton label="Loading teams…" />;
-  return <TeamHubPage api={api} season={season} sport={sport} />;
-}
-
 const PANEL: Record<Tab, () => ReactNode> = {
   games: () => <GamesPage />,
-  teams: () => <TeamsPage />,
   players: () => <PlayersPage />,
   standings: () => <StandingsPage />,
   playoffs: () => <PlayoffsPage />,

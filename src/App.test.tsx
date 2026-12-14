@@ -58,14 +58,15 @@ describe("App tab shell", () => {
   it("keeps visited tabs mounted and hides inactive ones instead of unmounting", async () => {
     render(<App />);
     expect(await screen.findByText("No games scheduled for this week.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Teams" }));
-    // The Teams panel opens.
+    // Teams now lives in Standings as its "Team stats" view.
+    expect(screen.queryByRole("tab", { name: "Teams" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Standings" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Team stats" }));
     expect(await screen.findByText("No team stats for 2026 yet.")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Players" })).toBeInTheDocument();
     // Games tab content is still in the document, just hidden.
     expect(screen.getByText("No games scheduled for this week.")).toBeInTheDocument();
     expect(document.querySelector('[data-tab="games"]')).toHaveStyle("display: none");
-    expect(document.querySelector('[data-tab="teams"]')).not.toHaveStyle("display: none");
+    expect(document.querySelector('[data-tab="standings"]')).not.toHaveStyle("display: none");
   });
 
   it("starts the cross-sport preload shortly after first paint", async () => {
