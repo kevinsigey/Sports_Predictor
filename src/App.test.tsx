@@ -126,6 +126,9 @@ describe("refine 2026-12-14", () => {
     (api.games as ReturnType<typeof vi.fn>).mockClear();
     window.history.replaceState(null, "", "/?sport=nfl");
     render(<App />);
+    // Skeleton, not an empty "no games" flash, while the current week loads.
+    expect(screen.getByText("Loading games…")).toBeInTheDocument();
+    expect(screen.queryByText("No games scheduled for this week.")).not.toBeInTheDocument();
     expect(await screen.findByText("No games scheduled for this week.")).toBeInTheDocument();
     // Every week the Games page asked for is the current week (7), none for week 1.
     expect((api.games as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[1])).not.toContain(1);

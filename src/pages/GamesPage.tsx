@@ -218,7 +218,7 @@ export function GamesPage() {
           <button type="button" onClick={retry} className="rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-1.5 text-xs font-semibold text-pr-text transition-colors hover:border-pr-accent">Try again</button>
         </div>
       )}
-      {loading && <Skeleton label="Loading games…" />}
+      {(loading || !weekKnown) && <Skeleton label="Loading games…" />}
       {error && <ErrorState message="We couldn't load this week's games. Check your connection and try again." onRetry={retry} />}
       {!loading && !error && predictionsSettled && games.length > 0 && Object.keys(predictions).length === 0 && (
         <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-pr border border-pr-rule bg-pr-panel px-4 py-3 text-sm text-pr-text">
@@ -226,7 +226,7 @@ export function GamesPage() {
           <button type="button" onClick={retry} className="rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-1.5 text-xs font-semibold text-pr-text transition-colors hover:border-pr-accent">Try again</button>
         </div>
       )}
-      {!loading && !error && orderedGames.length === 0 && (
+      {weekKnown && !loading && !error && orderedGames.length === 0 && (
         <p className="text-sm text-pr-text-dim">
           {conferenceFilter && games.length > 0 ? `No ${conferenceFilter} games this week.` : "No games scheduled for this week."}
         </p>
