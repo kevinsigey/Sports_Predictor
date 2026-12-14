@@ -78,7 +78,7 @@ describe("CbbTournamentPage", () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     const { CbbTournamentPage } = await import("./CbbTournamentPage");
     render(<CbbTournamentPage />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(/couldn.t load tournament outlook/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/couldn.t load the tournament outlook/i);
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });

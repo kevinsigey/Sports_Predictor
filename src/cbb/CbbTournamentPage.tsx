@@ -15,7 +15,7 @@ function TournamentTable({ rows, full = false }: { rows: CbbTournamentTeam[]; fu
   const dim = "text-pr-text-dim";
   const title = "text-pr-text";
   return (
-    <table className={`w-full text-xs ${full ? "min-w-[34rem]" : ""}`}>
+    <table className="w-full text-xs">
       <thead>
         <tr className="text-left text-pr-text-dim">
           <th className="pb-2 pr-2 font-medium">Team</th>
@@ -93,7 +93,7 @@ export function CbbTournamentPage() {
     return () => { cancelled = true; };
   }, [attempt]);
 
-  if (error) return <ErrorState message={`Couldn't load tournament outlook: ${error}`} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (error) return <ErrorState message={"Couldn't load the tournament outlook."} onRetry={() => setAttempt((n) => n + 1)} />;
   if (!snapshot) return <Skeleton label="Loading tournament outlook…" />;
 
   const tournament = snapshot.tournament;
@@ -105,16 +105,16 @@ export function CbbTournamentPage() {
   const filtered = ranked.filter((t) => t.team.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
-    <div>
+    <div className="mx-auto flex max-w-5xl flex-col gap-2 p-4">
       <section className="rounded-pr border border-pr-rule bg-pr-panel p-4">
         <h2 className="font-pr-display text-lg font-semibold uppercase tracking-wide text-pr-text">Tournament outlook</h2>
         <TournamentTable rows={ranked.slice(0, PEEK)} />
-        <button type="button" onClick={() => setShowAll(true)}
+        {ranked.length > PEEK && <button type="button" onClick={() => setShowAll(true)}
           className="mt-3 rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-1.5 text-xs font-semibold text-pr-text transition-colors hover:border-pr-accent">
           Show all {ranked.length} teams
-        </button>
+        </button>}
       </section>
-      <div className="mt-2 flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
         <p className="text-xs text-pr-text-dim">
           How this works: a projected 76-team field, {tournament.scenarios} × {tournament.sims_per_scenario} simulations;
           ratings drift to Selection Sunday ({kickoff(tournament.selection_sunday)}, {tournament.days_to_selection} days away).
