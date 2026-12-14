@@ -727,7 +727,7 @@
         "home_pts": 80,
         "away_pts": 90,
         "hit": false,
-        "made_at": "2026-12-07T15:00:00+00:00",
+        "made_at": "2026-12-09T01:00:00+00:00",
         "tip_off": "2026-12-08T23:00:00Z",
         "pre_tip": false
       },
@@ -740,7 +740,7 @@
         "home_pts": 80,
         "away_pts": 70,
         "hit": true,
-        "made_at": "2026-12-06T15:00:00+00:00",
+        "made_at": "2026-12-07T15:00:00+00:00",
         "tip_off": null,
         "pre_tip": false
       },
