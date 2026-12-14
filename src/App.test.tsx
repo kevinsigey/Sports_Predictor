@@ -120,3 +120,23 @@ describe("App tab shell", () => {
     }
   });
 });
+
+describe("refine 2026-12-14", () => {
+  it("mounts a tab reached by Back, and never loads a week before the current one is known", async () => {
+    (api.games as ReturnType<typeof vi.fn>).mockClear();
+    window.history.replaceState(null, "", "/?sport=nfl");
+    render(<App />);
+    expect(await screen.findByText("No games scheduled for this week.")).toBeInTheDocument();
+    // Every week the Games page asked for is the current week (7), none for week 1.
+    expect((api.games as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[1])).not.toContain(1);
+    const { act } = await import("@testing-library/react");
+    act(() => {
+      window.history.replaceState(null, "", "/?sport=nfl&tab=standings");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.getByRole("tab", { name: "Standings" })).toHaveAttribute("aria-selected", "true");
+    const panel = document.querySelector<HTMLElement>('[data-tab="standings"]');
+    expect(panel).not.toBeNull();
+    expect(panel!.style.display).toBe("");
+  });
+});

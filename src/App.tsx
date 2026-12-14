@@ -75,7 +75,12 @@ function FootballShell() {
 
   // Back/forward keeps the tab in sync.
   useEffect(() => {
-    const onPop = () => setTab(tabFromSearch(window.location.search));
+    // Mount the tab too, or a never-visited tab reached by Back renders blank.
+    const onPop = () => {
+      const next = tabFromSearch(window.location.search);
+      setTab(next);
+      setMountedTabs((prev) => new Set(prev).add(next));
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);

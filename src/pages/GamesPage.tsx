@@ -78,7 +78,11 @@ export function GamesPage() {
   // reloadKey: every Try again also re-asks for the current week.
   }, [api, sport, reloadKey]);
 
+  // Wait for the current week (or its failure) before loading a week, so a
+  // cold open does not fetch Week 1 first (a 2 s request thrown away).
+  const weekKnown = currentWeek !== null || currentWeekFailed;
   useEffect(() => {
+    if (!weekKnown) return;
     let cancelled = false;
     setLoading(true); setError(null); setGames([]); setPredictions({}); setWeekPredictions([]); setWeekLoaded(false); setPredictionsSettled(false); setSelectedGame(null);
     // Tracked pre-kickoff verdicts for the week (Called it / Missed and the
@@ -134,7 +138,7 @@ export function GamesPage() {
     }).catch(() => { if (!cancelled) setError("games"); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [api, season, week, reloadKey]);
+  }, [api, season, week, reloadKey, weekKnown]);
 
   const hasConferences = games.some((g) => g.home_conference || g.away_conference);
   // Teams with no conference are filtered as "Independent", so offer it too.
