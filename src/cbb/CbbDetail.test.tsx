@@ -64,4 +64,28 @@ describe("CbbGameView", () => {
     expect(screen.getByText("Kalshi — · edge —")).toBeInTheDocument();
     expect(screen.getByText(new RegExp(`Home court: ${g.home}`))).toBeInTheDocument();
   });
+
+  it("puts both logos in the header and draws each offence against the other side's defence, ranked nationally", () => {
+    render(<CbbGameView snapshot={snap} game={snap.games[0]} onClose={noop} onTeam={noop} />);
+    const dialog = screen.getByRole("dialog", { name: "Houston vs Duke" });
+    expect(within(dialog).getByRole("img", { name: "Houston logo" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("img", { name: "Duke logo" })).toBeInTheDocument();
+    const duels = within(dialog).getAllByTestId("rank-duel");
+    expect(duels).toHaveLength(2);
+    const n = snap.rankings.length;
+    const offRank = [...snap.rankings].sort((a, b) => b.off - a.off).findIndex((r) => r.team === "Houston") + 1;
+    const defRank = [...snap.rankings].sort((a, b) => a.dfn - b.dfn).findIndex((r) => r.team === "Duke") + 1;
+    expect(duels[0]).toHaveTextContent(`Houston · Offence#${offRank} of ${n}`);
+    expect(duels[0]).toHaveTextContent(`Duke · Defence#${defRank} of ${n}`);
+  });
+
+  it("says how often picks this confident landed only when enough were graded", () => {
+    const g = snap.games[0];
+    render(<CbbGameView snapshot={snap} game={g} onClose={noop} onTeam={noop} />);
+    expect(screen.queryByText(/its picks landed/)).not.toBeInTheDocument();
+    const many = Array.from({ length: 20 }, (_, i) => ({ ...snap.results!.picks[0], prob: 0.6, hit: i < 13, pre_tip: true }));
+    const rich = { ...snap, results: { ...snap.results!, picks: many } } as CbbSnapshot;
+    render(<CbbGameView snapshot={rich} game={g} onClose={noop} onTeam={noop} />);
+    expect(screen.getByText("When the model says about 59%, its picks landed 65% of the time (20 picks)")).toBeInTheDocument();
+  });
 });

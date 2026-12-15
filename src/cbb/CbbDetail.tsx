@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { kickoff, pct, signed, stat } from "../predictor-ui";
+import { ProbabilityBar, RankDuel, kickoff, pct, signed, stat } from "../predictor-ui";
+import { calibration } from "./cards";
+import { CbbLogo } from "./CbbLogo";
 import { FullView } from "./FullView";
 import type { CbbGame, CbbPick, CbbRanking, CbbSnapshot } from "./types";
 
@@ -132,10 +134,28 @@ export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
   const teamBtn = (name: string) => (
     <button type="button" onClick={() => onTeam(name)} className="font-semibold text-pr-text underline-offset-2 hover:underline">{name}</button>
   );
+  const pickProb = Math.max(g.home_win_prob, 1 - g.home_win_prob);
+  const calib = calibration(snapshot.results?.picks ?? [], pickProb);
+  const n = snapshot.rankings.length;
+  const offRank = (t: string) => place(snapshot.rankings, t, "off");
+  const defRank = (t: string) => place(snapshot.rankings, t, "dfn");
+  const duel = (att: string, def: string) => offRank(att) > 0 && defRank(def) > 0 && n >= 2
+    ? <RankDuel attacker={att} attackerStat="Offence" attackerRank={offRank(att)} defender={def} defenderStat="Defence" defenderRank={defRank(def)} nTeams={n} />
+    : null;
   return (
     <FullView title={`${g.away} ${g.neutral ? "vs" : "at"} ${g.home}`} onClose={onClose}>
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
-        <p className="text-sm text-pr-text-dim">{kickoff(g.date)} · {g.neutral ? "Neutral site" : `Home court: ${g.home}`}</p>
+        <div className="flex items-center justify-center gap-6 py-2">
+          <span className="flex flex-col items-center gap-1 text-sm font-semibold text-pr-text"><CbbLogo team={g.away} espnId={g.away_espn_id} size="lg" />{g.away}</span>
+          <span className="font-pr-display text-lg text-pr-text-dim">{g.neutral ? "vs" : "at"}</span>
+          <span className="flex flex-col items-center gap-1 text-sm font-semibold text-pr-text"><CbbLogo team={g.home} espnId={g.home_espn_id} size="lg" />{g.home}</span>
+        </div>
+        <p className="text-sm text-pr-text-dim">{kickoff(g.tip_off ?? g.date)} · {g.neutral ? "Neutral site" : `Home court: ${g.home}`}</p>
+        {calib && (
+          <p className="text-sm text-pr-text-dim">
+            When the model says about {pct(pickProb)}, its picks landed {pct(calib.rate)} of the time ({calib.n} picks)
+          </p>
+        )}
         <section className={sectionCls}>
           <h3 className={headCls}>Model pick</h3>
           <p className="font-pr-display text-xl font-semibold text-pr-text">
@@ -144,7 +164,19 @@ export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
           <p data-testid="proj-score" className="text-sm text-pr-text">Projected {score}</p>
           <p className="text-sm text-pr-text-dim">{line} · total {stat(g.pred_total)}</p>
           <p className="text-sm text-pr-text-dim">{market}</p>
+          <div className="mt-3">
+            <ProbabilityBar segments={[{ label: g.away, prob: 1 - g.home_win_prob }, { label: g.home, prob: g.home_win_prob }]} />
+          </div>
         </section>
+        {(duel(g.away, g.home) || duel(g.home, g.away)) && (
+          <section className={sectionCls}>
+            <h3 className={headCls}>Matchup · offence against defence</h3>
+            <div className="flex flex-col gap-3">
+              {duel(g.away, g.home)}
+              {duel(g.home, g.away)}
+            </div>
+          </section>
+        )}
         <section className={sectionCls}>
           <h3 className={headCls}>Why · ratings per 100 possessions</h3>
           <table className="w-full text-sm">

@@ -82,3 +82,13 @@ describe("dayCards", () => {
     expect(dayCards("2026-12-15", [game({ tip_off: null })], [], NOW, "UTC")[0].centre).toBe("—");
   });
 });
+
+describe("calibration", () => {
+  it("counts pre-tip graded picks within 5 points of the probability, and stays quiet under 20", async () => {
+    const { calibration } = await import("./cards");
+    const near = Array.from({ length: 20 }, (_, i) => pick({ prob: 0.62 + (i % 3) * 0.01, hit: i < 15 }));
+    const far = [pick({ prob: 0.9 }), pick({ prob: 0.62, pre_tip: false })];
+    expect(calibration([...near, ...far], 0.64)).toEqual({ n: 20, rate: 0.75 });
+    expect(calibration(near.slice(0, 19), 0.64)).toBeNull();
+  });
+});

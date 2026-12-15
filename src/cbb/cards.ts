@@ -110,3 +110,10 @@ export function dayCards(
     ? (a, b) => (b.pick?.prob ?? 0) - (a.pick?.prob ?? 0)
     : (a, b) => (Number.isNaN(tipOf(a)) ? 1 : Number.isNaN(tipOf(b)) ? -1 : tipOf(a) - tipOf(b)));
 }
+
+/** How often graded pre-tip picks within 5 points of `prob` were right; null under 20 such picks (too few to say). */
+export function calibration(picks: CbbPick[], prob: number): { n: number; rate: number } | null {
+  const near = picks.filter((p) => p.pre_tip && Math.abs(p.prob - prob) <= 0.05 + 1e-9);
+  if (near.length < 20) return null;
+  return { n: near.length, rate: near.filter((p) => p.hit).length / near.length };
+}
