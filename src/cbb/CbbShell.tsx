@@ -1,17 +1,19 @@
 import { useState, type ReactNode } from "react";
 import { AppFrame } from "../predictor-ui";
 import { SITES } from "../lib/sites";
+import { CbbBracketPage } from "./CbbBracketPage";
 import { CbbGamesPage } from "./CbbGamesPage";
 import { CbbRankingsPage } from "./CbbRankingsPage";
 import { CbbTournamentPage } from "./CbbTournamentPage";
 import { CbbTrackRecordPage } from "./CbbTrackRecordPage";
 
-type CbbTab = "games" | "rankings" | "tournament" | "track-record";
-const TABS: [CbbTab, string][] = [["games", "Games"], ["rankings", "Rankings"], ["tournament", "Tournament"], ["track-record", "Track record"]];
+type CbbTab = "games" | "rankings" | "tournament" | "bracket" | "track-record";
+const TABS: [CbbTab, string][] = [["games", "Games"], ["rankings", "Rankings"], ["tournament", "Tournament"], ["bracket", "Bracket"], ["track-record", "Track record"]];
 const PANEL: Record<CbbTab, () => ReactNode> = {
   games: () => <CbbGamesPage />,
   rankings: () => <CbbRankingsPage />,
   tournament: () => <CbbTournamentPage />,
+  bracket: () => <CbbBracketPage />,
   "track-record": () => <CbbTrackRecordPage />,
 };
 
