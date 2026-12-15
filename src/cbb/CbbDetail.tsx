@@ -118,7 +118,8 @@ function CbbSummary({ id, game: g, explain }: { id: string; game: CbbGame; expla
   const segments = [{ label: g.away, prob: 1 - g.home_win_prob }, { label: g.home, prob: g.home_win_prob }];
   return (
     <section className={sectionCls}>
-      <h3 className={headCls}>In plain English</h3>
+      {/* The panel draws its own "In plain English" heading once the summary is in. */}
+      {!summary && <h3 className={headCls}>In plain English</h3>}
       {summary ? (
         <ExplainerPanel data={summary} loading={false} error={false} onRetry={() => {}} segments={segments} moment="tip-off" />
       ) : (
