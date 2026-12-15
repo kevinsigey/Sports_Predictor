@@ -155,6 +155,7 @@ export const CFB_BASE_URL: string = import.meta.env.VITE_CFB_API_BASE_URL ?? "/a
 
 export const NFL_EXPLAIN_BASE_URL: string = import.meta.env.VITE_NFL_EXPLAIN_BASE_URL ?? "/api/explain/nfl";
 export const CFB_EXPLAIN_BASE_URL: string = import.meta.env.VITE_CFB_EXPLAIN_BASE_URL ?? "/api/explain/cfb";
+export const CBB_EXPLAIN_BASE_URL: string = import.meta.env.VITE_CBB_EXPLAIN_BASE_URL ?? "/api/explain/cbb";
 
 /**
  * The plain-English summary for one game. Same-origin like every other call
@@ -181,6 +182,7 @@ export const nflApi = createApiClient(NFL_BASE_URL);
 export const cfbApi = createApiClient(CFB_BASE_URL);
 export const nflExplain = createExplainer(NFL_EXPLAIN_BASE_URL);
 export const cfbExplain = createExplainer(CFB_EXPLAIN_BASE_URL);
+export const cbbExplain = createExplainer(CBB_EXPLAIN_BASE_URL);
 // Same base as the explainer above: `<base>/<id>/context`.
 export const nflContext = createContextLoader(NFL_EXPLAIN_BASE_URL);
 export const cfbContext = createContextLoader(CFB_EXPLAIN_BASE_URL);

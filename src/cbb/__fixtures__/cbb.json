@@ -23,7 +23,8 @@
       "home_win_prob": 0.587,
       "kalshi_home_prob": 0.52,
       "kalshi_ticker": "KXNCAAMBGAME-X0-DUKE",
-      "edge": 0.067
+      "edge": 0.067,
+      "game_id": "2027:HoustonDuke12-10"
     },
     {
       "date": "2026-12-10",
@@ -39,7 +40,8 @@
       "home_win_prob": 0.34,
       "kalshi_home_prob": 0.37,
       "kalshi_ticker": "KXNCAAMBGAME-X1-KANS",
-      "edge": -0.03
+      "edge": -0.03,
+      "game_id": "2027:UCLAKansas12-10"
     },
     {
       "date": "2026-12-10",
@@ -55,7 +57,8 @@
       "home_win_prob": 0.417,
       "kalshi_home_prob": null,
       "kalshi_ticker": null,
-      "edge": null
+      "edge": null,
+      "game_id": "2027:Mount St. Mary'sCoppin St.12-10"
     },
     {
       "date": "2026-12-10",
@@ -71,7 +74,8 @@
       "home_win_prob": 0.517,
       "kalshi_home_prob": 0.48,
       "kalshi_ticker": "KXNCAAMBGAME-X3-GONZ",
-      "edge": 0.037
+      "edge": 0.037,
+      "game_id": "2027:ArizonaGonzaga12-10"
     },
     {
       "date": "2026-12-10",
@@ -87,7 +91,8 @@
       "home_win_prob": 0.691,
       "kalshi_home_prob": 0.65,
       "kalshi_ticker": "KXNCAAMBGAME-X4-PURD",
-      "edge": 0.041
+      "edge": 0.041,
+      "game_id": "2027:IllinoisPurdue12-10"
     },
     {
       "date": "2026-12-10",
@@ -103,7 +108,8 @@
       "home_win_prob": 0.57,
       "kalshi_home_prob": null,
       "kalshi_ticker": null,
-      "edge": null
+      "edge": null,
+      "game_id": "2027:LouisvilleKentucky12-10"
     },
     {
       "date": "2026-12-11",
@@ -119,7 +125,8 @@
       "home_win_prob": 0.71,
       "kalshi_home_prob": 0.68,
       "kalshi_ticker": "KXNCAAMBGAME-X6-FLOR",
-      "edge": 0.03
+      "edge": 0.03,
+      "game_id": "2027:AuburnFlorida12-11"
     },
     {
       "date": "2026-12-11",
@@ -135,7 +142,8 @@
       "home_win_prob": 0.284,
       "kalshi_home_prob": 0.27,
       "kalshi_ticker": "KXNCAAMBGAME-X7-BAYL",
-      "edge": 0.014
+      "edge": 0.014,
+      "game_id": "2027:Texas TechBaylor12-11"
     }
   ],
   "rankings": [
