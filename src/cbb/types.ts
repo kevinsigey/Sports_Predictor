@@ -10,6 +10,7 @@ export interface CbbModel {
 }
 
 export interface CbbGame {
+  game_id?: string; // the explainer's id for the game; absent on older snapshots
   date: string; // YYYY-MM-DD, the US game date
   tip_off?: string | null; // ISO, from ESPN; absent on older snapshots
   home: string;

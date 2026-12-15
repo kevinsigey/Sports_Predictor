@@ -89,3 +89,25 @@ describe("CbbGameView", () => {
     expect(screen.getByText("When the model says about 59%, its picks landed 65% of the time (20 picks)")).toBeInTheDocument();
   });
 });
+
+describe("CbbGameView AI summary", () => {
+  const game = snap.games[0];
+  const summary = { verdict: "Duke is the pick.", read: "Duke's offence meets a defence it should beat.", factors: [], pick: { label: game.home } };
+
+  it("fetches the summary for this game only when asked, then shows it", async () => {
+    const explain = vi.fn().mockResolvedValue(summary);
+    render(<CbbGameView snapshot={snap} game={game} onClose={noop} onTeam={noop} explain={explain} />);
+    expect(explain).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Get the AI summary" }));
+    expect(await screen.findByText("Duke's offence meets a defence it should beat.")).toBeInTheDocument();
+    expect(explain).toHaveBeenCalledWith(game.game_id);
+    expect(screen.queryByRole("button", { name: "Get the AI summary" })).not.toBeInTheDocument();
+  });
+
+  it("offers a retry when the service is unavailable", async () => {
+    const explain = vi.fn().mockRejectedValue(new Error("502"));
+    render(<CbbGameView snapshot={snap} game={game} onClose={noop} onTeam={noop} explain={explain} />);
+    fireEvent.click(screen.getByRole("button", { name: "Get the AI summary" }));
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});

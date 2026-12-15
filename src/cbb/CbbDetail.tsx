@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { ProbabilityBar, RankDuel, kickoff, pct, signed, stat } from "../predictor-ui";
+import { AI_PROMISE, ExplainerPanel, ProbabilityBar, RankDuel, SummaryButton, kickoff, pct, signed, stat, type Explanation } from "../predictor-ui";
+import { cbbExplain } from "../api/client";
 import { calibration } from "./cards";
 import { CbbLogo } from "./CbbLogo";
 import { FullView } from "./FullView";
@@ -110,8 +111,34 @@ export function CbbTeamView({ snapshot, team, onClose, onGame }: {
   );
 }
 
-export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
+/** The AI summary, behind a button: nothing is fetched until a reader asks. */
+function CbbSummary({ id, game: g, explain }: { id: string; game: CbbGame; explain: (id: string) => Promise<unknown> }) {
+  const [summary, setSummary] = useState<Explanation | null>(null);
+  const [failed, setFailed] = useState(false);
+  const segments = [{ label: g.away, prob: 1 - g.home_win_prob }, { label: g.home, prob: g.home_win_prob }];
+  return (
+    <section className={sectionCls}>
+      <h3 className={headCls}>In plain English</h3>
+      {summary ? (
+        <ExplainerPanel data={summary} loading={false} error={false} onRetry={() => {}} segments={segments} moment="tip-off" />
+      ) : (
+        <div className="flex flex-col gap-1">
+          <SummaryButton
+            request={() => explain(id)}
+            onSummary={(s) => { setFailed(false); setSummary(s); }}
+            onUnavailable={() => setFailed(true)}
+            label={failed ? "Try again" : "Get the AI summary"}
+          />
+          <p className="max-w-[70ch] text-sm text-pr-text-faint">{AI_PROMISE}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function CbbGameView({ snapshot, game: g, onClose, onTeam, explain = cbbExplain }: {
   snapshot: CbbSnapshot; game: CbbGame; onClose: () => void; onTeam: (team: string) => void;
+  explain?: (id: string) => Promise<unknown>;
 }) {
   const home = snapshot.rankings.find((x) => x.team === g.home);
   const away = snapshot.rankings.find((x) => x.team === g.away);
@@ -177,6 +204,7 @@ export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
             </div>
           </section>
         )}
+        {g.game_id && <CbbSummary id={g.game_id} game={g} explain={explain} />}
         <section className={sectionCls}>
           <h3 className={headCls}>Why · ratings per 100 possessions</h3>
           <table className="w-full text-sm">
