@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { kickoff, pct, signed, stat } from "../predictor-ui";
 import { FullView } from "./FullView";
-import type { CbbGame, CbbRanking, CbbSnapshot } from "./types";
+import type { CbbGame, CbbPick, CbbRanking, CbbSnapshot } from "./types";
 
 const DASH = "—";
 const MINUS = "−";
@@ -171,7 +171,37 @@ export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
   );
 }
 
-type Detail = { kind: "team"; team: string } | { kind: "game"; game: CbbGame } | null;
+/** A played game: the pick the ledger recorded before it, and how it went. */
+export function CbbResultView({ pick: p, onClose, onTeam }: { pick: CbbPick; onClose: () => void; onTeam: (team: string) => void }) {
+  const winner = p.home_pts > p.away_pts ? p.home : p.away;
+  const verdict = !p.pre_tip ? "Made after tip-off: shown, not counted as a call" : p.hit ? "Called it" : "Missed";
+  const made = p.made_at ? kickoff(p.made_at) : DASH;
+  return (
+    <FullView title={`${p.away} at ${p.home}`} onClose={onClose}>
+      <div className="mx-auto flex max-w-3xl flex-col gap-3">
+        <p className="text-sm text-pr-text-dim">{kickoff(p.date)} · Final</p>
+        <section className={sectionCls}>
+          <h3 className={headCls}>Result</h3>
+          <p data-testid="final-score" className="font-pr-display text-xl font-semibold text-pr-text">
+            {p.away} {p.away_pts} · {p.home} {p.home_pts}
+          </p>
+          <p className="text-sm text-pr-text-dim">{winner} won by {Math.abs(p.home_pts - p.away_pts)}</p>
+        </section>
+        <section className={sectionCls}>
+          <h3 className={headCls}>Model pick</h3>
+          <p className="text-sm text-pr-text">{p.pick} {pct(p.prob)} · <span className="font-semibold">{verdict}</span></p>
+          <p className="text-sm text-pr-text-dim">Recorded {made}</p>
+        </section>
+        <p className="flex gap-3 text-sm">
+          <TeamLink name={p.away} onOpen={onTeam} />
+          <TeamLink name={p.home} onOpen={onTeam} />
+        </p>
+      </div>
+    </FullView>
+  );
+}
+
+type Detail = { kind: "team"; team: string } | { kind: "game"; game: CbbGame } | { kind: "result"; pick: CbbPick } | null;
 
 /** One detail panel per page: a team or a game, each linking to the other. */
 export function useCbbDetail(snapshot: CbbSnapshot | null) {
@@ -179,11 +209,14 @@ export function useCbbDetail(snapshot: CbbSnapshot | null) {
   const close = () => setDetail(null);
   const showTeam = (team: string) => setDetail({ kind: "team", team });
   const showGame = (game: CbbGame) => setDetail({ kind: "game", game });
+  const showResult = (pick: CbbPick) => setDetail({ kind: "result", pick });
   const panel = !snapshot || !detail ? null
     : detail.kind === "team"
       ? <CbbTeamView snapshot={snapshot} team={detail.team} onClose={close} onGame={showGame} />
-      : <CbbGameView snapshot={snapshot} game={detail.game} onClose={close} onTeam={showTeam} />;
-  return { showTeam, showGame, panel };
+      : detail.kind === "result"
+        ? <CbbResultView pick={detail.pick} onClose={close} onTeam={showTeam} />
+        : <CbbGameView snapshot={snapshot} game={detail.game} onClose={close} onTeam={showTeam} />;
+  return { showTeam, showGame, showResult, panel };
 }
 
 /** A team name that opens its team page. */

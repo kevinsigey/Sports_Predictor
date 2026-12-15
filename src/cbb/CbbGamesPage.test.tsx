@@ -20,6 +20,8 @@ async function renderPage() {
   return render(<CbbGamesPage />);
 }
 
+const cards = () => screen.getAllByTestId("cbb-card");
+
 describe("CbbGamesPage", () => {
   it("shows a loading skeleton until the snapshot resolves", async () => {
     let resolve!: (value: unknown) => void;
@@ -28,73 +30,56 @@ describe("CbbGamesPage", () => {
     render(<CbbGamesPage />);
     expect(screen.getByRole("status")).toHaveTextContent(/loading games/i);
     resolve(okResponse(cbb));
-    expect(await screen.findByRole("button", { name: "Show all 8 games" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Thu 10 Dec" })).toBeInTheDocument();
   });
 
-  it("shows five rows and a Show all 8 games button", async () => {
+  it("opens on the first day with games to play, one match card per game with both teams", async () => {
     await renderPage();
-    expect(await screen.findByRole("button", { name: "Show all 8 games" })).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^cbb-game-/)).toHaveLength(5);
-    // First by date, then biggest |edge| (nulls last).
-    expect(screen.getByTestId("cbb-game-100")).toBeInTheDocument(); // Duke, edge .067
-    expect(screen.getByTestId("cbb-game-113")).toBeInTheDocument(); // Purdue, .041
-    expect(screen.getByTestId("cbb-game-109")).toBeInTheDocument(); // Gonzaga, .037
-    expect(screen.getByTestId("cbb-game-120")).toBeInTheDocument(); // Kansas, .03
-    expect(screen.getByTestId("cbb-game-130")).toBeInTheDocument(); // Coppin St., null
+    expect(await screen.findByRole("heading", { name: "Thu 10 Dec" })).toBeInTheDocument();
+    expect(cards()).toHaveLength(6);
+    expect(cards()[0]).toHaveTextContent("Houston");
+    expect(cards()[0]).toHaveTextContent("Duke");
+    expect(cards()[0]).toHaveTextContent("Model: Duke · 59%");
+    expect(cards()[0]).toHaveTextContent("Market: Duke · 52%");
   });
 
-  it("lists all eight games grouped by date in the full view", async () => {
+  it("steps forward to the next day and back to a graded day with scores and verdicts", async () => {
     await renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Show all 8 games" }));
-    const dialog = screen.getByRole("dialog", { name: "All games" });
-    expect(within(dialog).getAllByTestId(/^cbb-game-/)).toHaveLength(8);
-    expect(within(dialog).getByText("Thu 10 Dec")).toBeInTheDocument();
-    expect(within(dialog).getByText("Fri 11 Dec")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /next day/i }));
+    expect(await screen.findByRole("heading", { name: "Fri 11 Dec" })).toBeInTheDocument();
+    expect(cards()).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /previous day/i }));
+    fireEvent.click(screen.getByRole("button", { name: /previous day/i }));
+    expect(await screen.findByRole("heading", { name: "Wed 9 Dec" })).toBeInTheDocument();
+    expect(cards().some((c) => /Final/.test(c.textContent ?? ""))).toBe(true);
+    expect(cards().some((c) => /Called it|Missed/.test(c.textContent ?? ""))).toBe(true);
   });
 
-  it("shows a dash, never zero, for a missing Kalshi price and edge", async () => {
-    await renderPage();
-    const row = await screen.findByTestId("cbb-game-130");
-    expect(row).toHaveTextContent("Kalshi —");
-    expect(row).toHaveTextContent("Edge —");
-    expect(row.textContent?.split("—")).toHaveLength(3);
-    expect(row).not.toHaveTextContent("0%");
-  });
-
-  it("the Has Kalshi market filter hides marketless games on the page and in the full view", async () => {
+  it("the Has Kalshi market filter keeps only priced games", async () => {
     await renderPage();
     fireEvent.click(await screen.findByRole("checkbox", { name: "Has Kalshi market" }));
-    expect(screen.getAllByTestId(/^cbb-game-/)).toHaveLength(5);
-    expect(screen.queryByTestId("cbb-game-130")).not.toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "Show all 6 games" });
-    fireEvent.click(button);
-    const dialog = screen.getByRole("dialog", { name: "All games" });
-    expect(within(dialog).getAllByTestId(/^cbb-game-/)).toHaveLength(6);
-    expect(within(dialog).queryByTestId("cbb-game-130")).not.toBeInTheDocument(); // Coppin St.
-    expect(within(dialog).queryByTestId("cbb-game-115")).not.toBeInTheDocument(); // Kentucky
+    expect(cards()).toHaveLength(4);
+    expect(screen.queryByText("Coppin St.")).not.toBeInTheDocument();
   });
 
-  it("reads a neutral game as vs and shows ranks", async () => {
+  it("a game with no Kalshi market shows the model pick, never a 0% market", async () => {
     await renderPage();
-    expect(await screen.findByTestId("cbb-game-100")).toHaveTextContent("#2 Houston vs #1 Duke");
+    const card = (await screen.findAllByTestId("cbb-card")).find((c) => /Coppin St\./.test(c.textContent ?? ""))!;
+    expect(card).not.toHaveTextContent("Market:");
+    expect(card).not.toHaveTextContent("0%");
   });
 
-  it("renders a home win probability of 0.632 as 63%", async () => {
-    const data = structuredClone(snapshot) as CbbSnapshot;
-    data.games[0].home_win_prob = 0.632;
-    fetchMock.mockResolvedValue(okResponse(data));
+  it("Most confident first puts the strongest pick first", async () => {
     await renderPage();
-    const row = await screen.findByTestId("cbb-game-100");
-    expect(row).toHaveTextContent("63%");
+    fireEvent.click(await screen.findByRole("button", { name: "Most confident first" }));
+    expect(cards()[0]).toHaveTextContent("Purdue");
   });
 
-  it("shows the model card with margin errors and a local Updated time", async () => {
+  it("states the model and its margin error beside Torvik's", async () => {
     await renderPage();
-    await screen.findByRole("button", { name: "Show all 8 games" });
-    expect(screen.getByText("A-tuned")).toBeInTheDocument();
-    expect(screen.getByText(/margin error 2015-26/)).toHaveTextContent("9.0");
-    expect(screen.getByText(/Torvik's/)).toHaveTextContent("9.0");
-    expect(screen.getByText(/Updated/)).toHaveTextContent(new Date(snapshot.generated_at).toLocaleString());
+    const line = await screen.findByText(/margin error/);
+    expect(line).toHaveTextContent("Model A-tuned");
+    expect(line).toHaveTextContent("9.0");
   });
 
   it("shows ErrorState when the fetch rejects", async () => {
@@ -103,24 +88,20 @@ describe("CbbGamesPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/couldn.t load games/i);
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
-});
 
-describe("CbbGamesPage empty slate", () => {
-  it("says there are no games when the snapshot has none, not that none have a market", async () => {
-    const { CbbGamesPage } = await import("./CbbGamesPage");
-    const { render: r, screen: s } = await import("@testing-library/react");
-    const api = await import("./api");
-    const spy = vi.spyOn(api, "loadCbbSnapshot").mockResolvedValue({ ...snapshot, games: [] });
-    r(<CbbGamesPage />);
-    expect(await s.findByText("No games in the next two days.")).toBeInTheDocument();
-    spy.mockRestore();
-  });
-});
-
-describe("CbbGamesPage game detail", () => {
-  it("opens a game's detail from its row", async () => {
+  it("says there are no games when the snapshot has none", async () => {
+    fetchMock.mockResolvedValue(okResponse({ ...snapshot, games: [], results: { ...snapshot.results, picks: [] } }));
     await renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Houston vs #1 Duke/ }));
+    expect(await screen.findByText("No games in the snapshot yet.")).toBeInTheDocument();
+  });
+
+  it("opens a game's detail from its card, and a played game's result", async () => {
+    await renderPage();
+    fireEvent.click(within((await screen.findAllByTestId("cbb-card"))[0]).getByRole("button"));
     expect(screen.getByRole("dialog", { name: "Houston vs Duke" })).toHaveTextContent("Model pick");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /close/i }));
+    fireEvent.click(screen.getByRole("button", { name: /previous day/i }));
+    fireEvent.click(within(cards()[0]).getByRole("button"));
+    expect(screen.getByTestId("final-score")).toBeInTheDocument();
   });
 });
