@@ -27,7 +27,7 @@ function RankingsTable({ rows, full, onTeam }: { rows: CbbRanking[]; full?: bool
         {rows.map((r) => (
           <tr key={r.rank} className="border-t border-pr-rule/40">
             <td className="py-1.5 pr-2 font-mono text-pr-text-dim">{r.rank}</td>
-            <td className="py-1.5 pr-2"><TeamLink name={r.team} onOpen={onTeam} /></td>
+            <td className="py-1.5 pr-2"><TeamLink name={r.team} onOpen={onTeam} espnId={r.espn_id} /></td>
             <td className="py-1.5 pr-2 text-right font-mono tabular-nums text-pr-text">
               {r.net >= 0 ? "+" : ""}{r.net.toFixed(1)}
             </td>

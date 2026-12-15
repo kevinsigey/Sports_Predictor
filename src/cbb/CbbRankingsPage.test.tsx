@@ -67,4 +67,10 @@ describe("CbbRankingsPage team page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Duke" }));
     expect(screen.getByRole("dialog", { name: "Duke" })).toHaveTextContent("Next games");
   });
+
+  it("puts each team's logo beside its name", async () => {
+    const { container } = render(<CbbRankingsPage />);
+    await screen.findByRole("button", { name: "Duke" }); // the logo is decorative: the button keeps the team's name
+    expect(container.querySelector('img[alt="Duke logo"]')).not.toBeNull();
+  });
 });

@@ -6,17 +6,18 @@ import { CbbRankingsPage } from "./CbbRankingsPage";
 import { CbbTournamentPage } from "./CbbTournamentPage";
 import { CbbTrackRecordPage } from "./CbbTrackRecordPage";
 
-type CbbTab = "games" | "rankings" | "tournament" | "record";
-const TABS: [CbbTab, string][] = [["games", "Games"], ["rankings", "Rankings"], ["tournament", "Tournament"], ["record", "Track record"]];
+type CbbTab = "games" | "rankings" | "tournament" | "track-record";
+const TABS: [CbbTab, string][] = [["games", "Games"], ["rankings", "Rankings"], ["tournament", "Tournament"], ["track-record", "Track record"]];
 const PANEL: Record<CbbTab, () => ReactNode> = {
   games: () => <CbbGamesPage />,
   rankings: () => <CbbRankingsPage />,
   tournament: () => <CbbTournamentPage />,
-  record: () => <CbbTrackRecordPage />,
+  "track-record": () => <CbbTrackRecordPage />,
 };
 
 function tabFromSearch(search: string): CbbTab {
-  const tab = new URLSearchParams(search).get("tab");
+  const raw = new URLSearchParams(search).get("tab");
+  const tab = raw === "record" ? "track-record" : raw; // links made before the football sites' name
   return TABS.some(([id]) => id === tab) ? (tab as CbbTab) : "games";
 }
 

@@ -1,93 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
-import { EmptyState, ErrorState, Skeleton, kickoff, pct, stat } from "../predictor-ui";
+import { EmptyState, ErrorState, MatchCard, RoundNavigator, Skeleton, kickoff, stat } from "../predictor-ui";
+import { kickoffZones } from "../lib/weekCards";
 import { loadCbbSnapshot } from "./api";
-import { FullView } from "./FullView";
 import { useCbbDetail } from "./CbbDetail";
-import type { CbbGame, CbbSnapshot } from "./types";
+import { CbbLogo } from "./CbbLogo";
+import { dayCards, gameDays, startDay, type SortMode } from "./cards";
+import type { CbbSnapshot } from "./types";
 
-const PEEK = 5;
-const DASH = "—";
+const GAME_CAP = 12;
 
-function teamLabel(name: string, rank: number | null): string {
-  return rank == null ? name : `#${rank} ${name}`;
-}
-
-function matchup(g: CbbGame): string {
-  return `${teamLabel(g.away, g.away_rank)} ${g.neutral ? "vs" : "at"} ${teamLabel(g.home, g.home_rank)}`;
-}
-
-/** The favourite with its line; under half a point is a pick'em. */
-function favLine(g: CbbGame): string {
-  if (Math.abs(g.pred_margin) < 0.5) return "Pick";
-  const favourite = g.pred_margin > 0 ? g.home : g.away;
-  return `${favourite} -${Math.abs(g.pred_margin).toFixed(1)}`;
-}
-
-function edgeText(edge: number | null): string {
-  if (edge == null) return DASH;
-  const pts = edge * 100;
-  return `${pts > 0 ? "+" : ""}${pts.toFixed(1)} pts`;
-}
-
-/** Date ascending, then biggest |edge| within a date; nulls last (DESIGN-RULES 3). */
-function sortedGames(games: CbbGame[]): CbbGame[] {
-  return [...games].sort((a, b) => {
-    const date = a.date.localeCompare(b.date);
-    if (date !== 0) return date;
-    if (a.edge == null) return b.edge == null ? 0 : 1;
-    if (b.edge == null) return -1;
-    return Math.abs(b.edge) - Math.abs(a.edge);
-  });
-}
-
-function groupByDate(games: CbbGame[]): [string, CbbGame[]][] {
-  const groups = new Map<string, CbbGame[]>();
-  for (const g of games) {
-    if (!groups.has(g.date)) groups.set(g.date, []);
-    groups.get(g.date)!.push(g);
-  }
-  return [...groups];
-}
-
-function GameRow({ g, onGame }: { g: CbbGame; onGame: (g: CbbGame) => void }) {
-  return (
-    <li data-testid={`cbb-game-${g.home_espn_id}`}>
-      <button type="button" onClick={() => onGame(g)}
-        className="flex w-full min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 rounded-pr border border-pr-rule bg-pr-panel px-3 py-2 text-left text-sm text-pr-text hover:border-pr-accent">
-      <span title="Home win probability" className="font-pr-display text-xl font-semibold tabular-nums text-pr-text">
-        {pct(g.home_win_prob)}
-      </span>
-      <span className="min-w-0 break-words">{matchup(g)}</span>
-      <span className="text-pr-text-dim">{favLine(g)}</span>
-      <span className="text-pr-text-dim">Kalshi {g.kalshi_home_prob == null ? DASH : pct(g.kalshi_home_prob)}</span>
-      <span className="text-pr-text-dim">Edge {edgeText(g.edge)}</span>
-      </button>
-    </li>
-  );
-}
-
-function GameGroups({ games, onGame }: { games: CbbGame[]; onGame: (g: CbbGame) => void }) {
-  return (
-    <>
-      {groupByDate(games).map(([date, rows]) => (
-        <section key={date}>
-          <h3 className="mb-2 font-pr-display text-xs font-semibold uppercase tracking-wide text-pr-text-dim">{kickoff(date)}</h3>
-          <ul className="flex flex-col gap-2">
-            {rows.map((g) => <GameRow key={`${g.date}-${g.home}-${g.away}`} g={g} onGame={onGame} />)}
-          </ul>
-        </section>
-      ))}
-    </>
-  );
-}
+const pillClass = (on: boolean) =>
+  `rounded-pr px-3 py-1 text-xs font-semibold transition-colors ${on ? "bg-pr-accent text-pr-accent-ink" : "text-pr-text-dim hover:text-pr-text"}`;
 
 export function CbbGamesPage() {
   const [snapshot, setSnapshot] = useState<CbbSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [onlyMarket, setOnlyMarket] = useState(false);
-  const [allOpen, setAllOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const { showGame, panel } = useCbbDetail(snapshot);
+  const [day, setDay] = useState<string | undefined>();
+  const [sort, setSort] = useState<SortMode>("tip");
+  const [onlyMarket, setOnlyMarket] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const { showGame, showResult, panel } = useCbbDetail(snapshot);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,56 +31,91 @@ export function CbbGamesPage() {
     return () => { cancelled = true; };
   }, [attempt]);
 
-  const games = useMemo(() => {
-    const all = snapshot?.games ?? [];
-    return sortedGames(onlyMarket ? all.filter((g) => g.kalshi_home_prob != null) : all);
-  }, [snapshot, onlyMarket]);
+  const picks = useMemo(() => snapshot?.results?.picks ?? [], [snapshot]);
+  const days = useMemo(() => (snapshot ? gameDays(snapshot.games, picks) : []), [snapshot, picks]);
+  const home = useMemo(() => (snapshot ? startDay(days, snapshot.games) : undefined), [snapshot, days]);
+  const current = day ?? home;
+  useEffect(() => setShowAll(false), [current, onlyMarket]);
+  const espnIds = useMemo(() => new Map((snapshot?.rankings ?? []).map((r) => [r.team, r.espn_id])), [snapshot]);
 
-  if (error) {
-    return <ErrorState message="Couldn't load games." onRetry={() => setAttempt((n) => n + 1)} />;
-  }
-  if (!snapshot) {
-    return <Skeleton label="Loading games…" />;
-  }
+  if (error) return <ErrorState message="Couldn't load games." onRetry={() => setAttempt((n) => n + 1)} />;
+  if (!snapshot) return <Skeleton label="Loading games…" />;
+
+  const all = current ? dayCards(current, snapshot.games, picks, Date.now(), undefined, sort) : [];
+  const cards = onlyMarket ? all.filter((c) => c.market != null) : all;
+  const graded = all.flatMap((c) => (c.graded ? [c.graded] : []));
+  const record = {
+    hits: graded.filter((p) => p.pre_tip && p.hit).length,
+    settled: graded.filter((p) => p.pre_tip).length,
+    rebuilt: graded.filter((p) => !p.pre_tip).length,
+  };
+  const at = current ? days.indexOf(current) : -1;
+  const tips = cards.flatMap((c) => (c.game?.tip_off ? [c.game.tip_off] : []));
+  const m = snapshot.model;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-pr border border-pr-rule bg-pr-panel px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="font-pr-display text-lg font-bold uppercase tracking-wide text-pr-text">{snapshot.model.name}</h2>
-          <p className="text-xs text-pr-text-dim">
-            margin error 2015-26 <span className="font-mono tabular-nums text-pr-text">{stat(snapshot.model.margin_mae_2015_2026)}</span>
-            {" · "}Torvik&apos;s <span className="font-mono tabular-nums text-pr-text">{stat(snapshot.model.torvik_margin_mae)}</span>
-          </p>
+    <div>
+      <RoundNavigator
+        label={current ? kickoff(current) : "No games"}
+        unit="day"
+        moment="tip-off"
+        canPrev={at > 0}
+        canNext={at >= 0 && at < days.length - 1}
+        onPrev={() => setDay(days[at - 1])}
+        onNext={() => setDay(days[at + 1])}
+        onJumpToCurrent={current !== home && home ? () => setDay(home) : undefined}
+        record={record}
+      />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="Order games" className="flex gap-1 rounded-pr border border-pr-rule bg-pr-panel p-1">
+            <button type="button" aria-pressed={sort === "tip"} onClick={() => setSort("tip")} className={pillClass(sort === "tip")}>Tip-off order</button>
+            <button type="button" aria-pressed={sort === "confidence"} onClick={() => setSort("confidence")} className={pillClass(sort === "confidence")}>Most confident first</button>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-pr-text-dim">
+            <input type="checkbox" checked={onlyMarket} onChange={(e) => setOnlyMarket(e.target.checked)}
+              className="h-4 w-4 rounded-pr border border-pr-rule bg-pr-panel" />
+            Has Kalshi market
+          </label>
         </div>
-        <p className="text-xs text-pr-text-dim">Updated <time dateTime={snapshot.generated_at}>{new Date(snapshot.generated_at).toLocaleString()}</time></p>
-      </section>
+        <p className="text-xs text-pr-text-dim">
+          Model {m.name} · margin error <span className="font-mono tabular-nums text-pr-text">{stat(m.margin_mae_2015_2026)}</span>
+          {" "}(Torvik <span className="font-mono tabular-nums text-pr-text">{stat(m.torvik_margin_mae)}</span>)
+          {" · "}updated <time dateTime={snapshot.generated_at}>{kickoff(snapshot.generated_at)}</time>
+        </p>
+      </div>
 
-      <label className="flex w-fit items-center gap-2 text-sm text-pr-text-dim">
-        <input type="checkbox" checked={onlyMarket}
-          onChange={(e) => setOnlyMarket(e.target.checked)}
-          className="h-4 w-4 rounded-pr border border-pr-rule bg-pr-panel" />
-        Has Kalshi market
-      </label>
+      {tips.length > 0 && <p className="mb-3 text-xs text-pr-text-dim">Tip times in {kickoffZones(tips)}</p>}
 
-      {games.length === 0 ? (
-        <EmptyState message={onlyMarket ? "No games with a Kalshi market yet." : "No games in the next two days."} />
+      {cards.length === 0 ? (
+        <EmptyState message={onlyMarket && all.length > 0 ? "No games with a Kalshi market this day." : "No games in the snapshot yet."} />
       ) : (
-        <>
-          <GameGroups games={games.slice(0, PEEK)} onGame={showGame} />
-          {games.length > PEEK && (
-            <button type="button" onClick={() => setAllOpen(true)}
-              className="w-fit rounded-pr border border-pr-rule bg-pr-panel px-3 py-1.5 text-sm font-semibold text-pr-text hover:border-pr-accent">
-              Show all {games.length} games
-            </button>
-          )}
-        </>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {(showAll ? cards : cards.slice(0, GAME_CAP)).map((c) => (
+            <div key={c.key} data-testid="cbb-card">
+              <MatchCard
+                left={{ ...c.left, badge: <CbbLogo team={c.left.code} espnId={c.game?.away_espn_id ?? espnIds.get(c.left.code)} /> }}
+                right={{ ...c.right, badge: <CbbLogo team={c.right.code} espnId={c.game?.home_espn_id ?? espnIds.get(c.right.code)} /> }}
+                centre={c.centre}
+                when={c.when}
+                status={c.status}
+                pick={c.pick}
+                market={c.market}
+                meta={c.meta}
+                bar={c.bar}
+                moment="tip-off"
+                onOpen={() => (c.game ? showGame(c.game) : c.graded && showResult(c.graded))}
+              />
+            </div>
+          ))}
+        </div>
       )}
-
-      {allOpen && (
-        <FullView title="All games" onClose={() => setAllOpen(false)}>
-          <GameGroups games={games} onGame={showGame} />
-        </FullView>
+      {!showAll && cards.length > GAME_CAP && (
+        <button type="button" onClick={() => setShowAll(true)}
+          className="mt-4 rounded-pr border border-pr-rule bg-pr-panel px-3 py-1.5 text-xs font-semibold text-pr-text hover:border-pr-accent">
+          Show all {cards.length} games
+        </button>
       )}
       {panel}
     </div>

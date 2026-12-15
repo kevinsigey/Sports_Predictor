@@ -31,4 +31,13 @@ describe("?sport=cbb", () => {
     expect(await screen.findByRole("heading", { name: "Tournament outlook", level: 2 })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Show all 13 teams" })).toBeInTheDocument();
   });
+
+  it("opens Track record from ?tab=track-record, the football sites' name, and from the old ?tab=record", () => {
+    for (const tab of ["track-record", "record"]) {
+      window.history.replaceState(null, "", `/?sport=cbb&tab=${tab}`);
+      const { unmount } = render(<App />);
+      expect(screen.getByRole("tab", { name: "Track record" })).toHaveAttribute("aria-selected", "true");
+      unmount();
+    }
+  });
 });

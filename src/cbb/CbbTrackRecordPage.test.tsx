@@ -13,9 +13,17 @@ beforeEach(() => {
 });
 
 describe("CbbTrackRecordPage", () => {
+  it("shows the hit rate by day and the calibration chart, like the football track record", async () => {
+    render(<CbbTrackRecordPage />);
+    expect(await screen.findByRole("heading", { name: "By day" })).toBeInTheDocument();
+    const days = new Set(fixture.results.picks.map((p) => p.date)).size;
+    expect(screen.getAllByTestId("week-cell")).toHaveLength(days);
+    expect(screen.getByRole("heading", { name: "Does 70% mean 70%?" })).toBeInTheDocument();
+  });
+
   it("shows the counted record, the pre-tip subset, margin error and the Kalshi comparison", async () => {
     render(<CbbTrackRecordPage />);
-    expect(await screen.findByText(/6 of 7/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/6 of 7/)).length).toBeGreaterThan(0); // the headline, and the 70-80% bucket
     expect(screen.getByText(/5 of 5/)).toBeInTheDocument();
     expect(screen.getByText(/Margin error 10\.0 points a game/)).toBeInTheDocument();
     expect(screen.getByText(/6 games with a Kalshi price: model Brier 0\.156, Kalshi 0\.153 \(lower is better\)/)).toBeInTheDocument();

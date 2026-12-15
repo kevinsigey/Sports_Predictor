@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { kickoff, pct, signed, stat } from "../predictor-ui";
+import { ProbabilityBar, RankDuel, kickoff, pct, signed, stat } from "../predictor-ui";
+import { calibration } from "./cards";
+import { CbbLogo } from "./CbbLogo";
 import { FullView } from "./FullView";
-import type { CbbGame, CbbRanking, CbbSnapshot } from "./types";
+import type { CbbGame, CbbPick, CbbRanking, CbbSnapshot } from "./types";
 
 const DASH = "—";
 const MINUS = "−";
@@ -132,10 +134,28 @@ export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
   const teamBtn = (name: string) => (
     <button type="button" onClick={() => onTeam(name)} className="font-semibold text-pr-text underline-offset-2 hover:underline">{name}</button>
   );
+  const pickProb = Math.max(g.home_win_prob, 1 - g.home_win_prob);
+  const calib = calibration(snapshot.results?.picks ?? [], pickProb);
+  const n = snapshot.rankings.length;
+  const offRank = (t: string) => place(snapshot.rankings, t, "off");
+  const defRank = (t: string) => place(snapshot.rankings, t, "dfn");
+  const duel = (att: string, def: string) => offRank(att) > 0 && defRank(def) > 0 && n >= 2
+    ? <RankDuel attacker={att} attackerStat="Offence" attackerRank={offRank(att)} defender={def} defenderStat="Defence" defenderRank={defRank(def)} nTeams={n} />
+    : null;
   return (
     <FullView title={`${g.away} ${g.neutral ? "vs" : "at"} ${g.home}`} onClose={onClose}>
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
-        <p className="text-sm text-pr-text-dim">{kickoff(g.date)} · {g.neutral ? "Neutral site" : `Home court: ${g.home}`}</p>
+        <div className="flex items-center justify-center gap-6 py-2">
+          <span className="flex flex-col items-center gap-1 text-sm font-semibold text-pr-text"><CbbLogo team={g.away} espnId={g.away_espn_id} size="lg" />{g.away}</span>
+          <span className="font-pr-display text-lg text-pr-text-dim">{g.neutral ? "vs" : "at"}</span>
+          <span className="flex flex-col items-center gap-1 text-sm font-semibold text-pr-text"><CbbLogo team={g.home} espnId={g.home_espn_id} size="lg" />{g.home}</span>
+        </div>
+        <p className="text-sm text-pr-text-dim">{kickoff(g.tip_off ?? g.date)} · {g.neutral ? "Neutral site" : `Home court: ${g.home}`}</p>
+        {calib && (
+          <p className="text-sm text-pr-text-dim">
+            When the model says about {pct(pickProb)}, its picks landed {pct(calib.rate)} of the time ({calib.n} picks)
+          </p>
+        )}
         <section className={sectionCls}>
           <h3 className={headCls}>Model pick</h3>
           <p className="font-pr-display text-xl font-semibold text-pr-text">
@@ -144,7 +164,19 @@ export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
           <p data-testid="proj-score" className="text-sm text-pr-text">Projected {score}</p>
           <p className="text-sm text-pr-text-dim">{line} · total {stat(g.pred_total)}</p>
           <p className="text-sm text-pr-text-dim">{market}</p>
+          <div className="mt-3">
+            <ProbabilityBar segments={[{ label: g.away, prob: 1 - g.home_win_prob }, { label: g.home, prob: g.home_win_prob }]} />
+          </div>
         </section>
+        {(duel(g.away, g.home) || duel(g.home, g.away)) && (
+          <section className={sectionCls}>
+            <h3 className={headCls}>Matchup · offence against defence</h3>
+            <div className="flex flex-col gap-3">
+              {duel(g.away, g.home)}
+              {duel(g.home, g.away)}
+            </div>
+          </section>
+        )}
         <section className={sectionCls}>
           <h3 className={headCls}>Why · ratings per 100 possessions</h3>
           <table className="w-full text-sm">
@@ -171,7 +203,37 @@ export function CbbGameView({ snapshot, game: g, onClose, onTeam }: {
   );
 }
 
-type Detail = { kind: "team"; team: string } | { kind: "game"; game: CbbGame } | null;
+/** A played game: the pick the ledger recorded before it, and how it went. */
+export function CbbResultView({ pick: p, onClose, onTeam }: { pick: CbbPick; onClose: () => void; onTeam: (team: string) => void }) {
+  const winner = p.home_pts > p.away_pts ? p.home : p.away;
+  const verdict = !p.pre_tip ? "Made after tip-off: shown, not counted as a call" : p.hit ? "Called it" : "Missed";
+  const made = p.made_at ? kickoff(p.made_at) : DASH;
+  return (
+    <FullView title={`${p.away} at ${p.home}`} onClose={onClose}>
+      <div className="mx-auto flex max-w-3xl flex-col gap-3">
+        <p className="text-sm text-pr-text-dim">{kickoff(p.date)} · Final</p>
+        <section className={sectionCls}>
+          <h3 className={headCls}>Result</h3>
+          <p data-testid="final-score" className="font-pr-display text-xl font-semibold text-pr-text">
+            {p.away} {p.away_pts} · {p.home} {p.home_pts}
+          </p>
+          <p className="text-sm text-pr-text-dim">{winner} won by {Math.abs(p.home_pts - p.away_pts)}</p>
+        </section>
+        <section className={sectionCls}>
+          <h3 className={headCls}>Model pick</h3>
+          <p className="text-sm text-pr-text">{p.pick} {pct(p.prob)} · <span className="font-semibold">{verdict}</span></p>
+          <p className="text-sm text-pr-text-dim">Recorded {made}</p>
+        </section>
+        <p className="flex gap-3 text-sm">
+          <TeamLink name={p.away} onOpen={onTeam} />
+          <TeamLink name={p.home} onOpen={onTeam} />
+        </p>
+      </div>
+    </FullView>
+  );
+}
+
+type Detail = { kind: "team"; team: string } | { kind: "game"; game: CbbGame } | { kind: "result"; pick: CbbPick } | null;
 
 /** One detail panel per page: a team or a game, each linking to the other. */
 export function useCbbDetail(snapshot: CbbSnapshot | null) {
@@ -179,18 +241,22 @@ export function useCbbDetail(snapshot: CbbSnapshot | null) {
   const close = () => setDetail(null);
   const showTeam = (team: string) => setDetail({ kind: "team", team });
   const showGame = (game: CbbGame) => setDetail({ kind: "game", game });
+  const showResult = (pick: CbbPick) => setDetail({ kind: "result", pick });
   const panel = !snapshot || !detail ? null
     : detail.kind === "team"
       ? <CbbTeamView snapshot={snapshot} team={detail.team} onClose={close} onGame={showGame} />
-      : <CbbGameView snapshot={snapshot} game={detail.game} onClose={close} onTeam={showTeam} />;
-  return { showTeam, showGame, panel };
+      : detail.kind === "result"
+        ? <CbbResultView pick={detail.pick} onClose={close} onTeam={showTeam} />
+        : <CbbGameView snapshot={snapshot} game={detail.game} onClose={close} onTeam={showTeam} />;
+  return { showTeam, showGame, showResult, panel };
 }
 
 /** A team name that opens its team page. */
-export function TeamLink({ name, onOpen }: { name: string; onOpen: (team: string) => void }) {
+export function TeamLink({ name, onOpen, espnId }: { name: string; onOpen: (team: string) => void; espnId?: string | null }) {
   return (
     <button type="button" onClick={() => onOpen(name)}
-      className="text-left font-medium text-pr-text underline-offset-2 hover:text-pr-accent hover:underline">
+      className="inline-flex items-center gap-2 text-left font-medium text-pr-text underline-offset-2 hover:text-pr-accent hover:underline">
+      {espnId && <span aria-hidden="true"><CbbLogo team={name} espnId={espnId} size="xs" /></span>}
       {name}
     </button>
   );

@@ -47,7 +47,7 @@ function TournamentTable({ rows, full = false, onTeam }: { rows: CbbTournamentTe
       <tbody>
         {rows.map((t) => (
           <tr key={t.team} className="border-t border-pr-rule/40">
-            <td className="py-1.5 pr-2"><TeamLink name={t.team} onOpen={onTeam} /></td>
+            <td className="py-1.5 pr-2"><TeamLink name={t.team} onOpen={onTeam} espnId={t.espn_id} /></td>
             <td className={`py-1.5 pr-2 ${dim}`}>{t.conf}</td>
             {full ? (
               <>
@@ -107,7 +107,7 @@ export function CbbTournamentPage() {
   if (tournament.bracket) {
     return (
       <div className="mx-auto flex max-w-5xl flex-col gap-2 p-4">
-        <BracketView bracket={tournament.bracket} onTeam={showTeam} />
+        <BracketView bracket={tournament.bracket} onTeam={showTeam} espnIds={new Map(snapshot.rankings.map((r) => [r.team, r.espn_id]))} />
         {panel}
       </div>
     );
