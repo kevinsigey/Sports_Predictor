@@ -55,6 +55,11 @@ describe("CbbBracketPage", () => {
     expect(screen.getByRole("dialog", { name: "Illinois" })).toBeInTheDocument();
   });
 
+  it("points to the Tournament tab once the real bracket is announced", async () => {
+    await renderPage({ ...fixture, tournament: { ...fixture.tournament, projected: null, bracket: { year: 2027, semis: [], first_tip: null, teams: [] } } });
+    expect(await screen.findByText(/real bracket is out/i)).toHaveTextContent(/Tournament tab/);
+  });
+
   it("explains when there is no projection yet", async () => {
     await renderPage({ ...fixture, tournament: { ...fixture.tournament, projected: null } });
     expect(await screen.findByText(/projected bracket appears with the next update/i)).toBeInTheDocument();
