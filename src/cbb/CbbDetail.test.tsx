@@ -101,6 +101,7 @@ describe("CbbGameView AI summary", () => {
     fireEvent.click(screen.getByRole("button", { name: "Get the AI summary" }));
     expect(await screen.findByText("Duke's offence meets a defence it should beat.")).toBeInTheDocument();
     expect(explain).toHaveBeenCalledWith(game.game_id);
+    expect(screen.getAllByText("In plain English")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Get the AI summary" })).not.toBeInTheDocument();
   });
 
