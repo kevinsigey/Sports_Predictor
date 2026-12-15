@@ -95,6 +95,41 @@ export interface CbbBracket {
   pool: CbbPool;
 }
 
+/** One game of the projected bracket, on the favourite path (CBB_Predictor bracket/projection.py). */
+export interface CbbProjectedGame {
+  id: string;
+  round: number; // 0 opening, 1 round of 64 ... 6 championship
+  region: string | null; // null for the national semifinals and final
+  a: string;
+  b: string;
+  a_from: string | null; // the game whose pick fills this side
+  b_from: string | null;
+  p_a: number; // P(a beats b)
+  pick: string;
+}
+
+export interface CbbProjectedTeam {
+  team: string;
+  seed: number;
+  region: string;
+  conf: string;
+  auto: boolean; // conference automatic bid
+  p_r32: number;
+  p_s16: number;
+  p_e8: number;
+  p_f4: number;
+  p_final: number;
+  p_title: number;
+}
+
+/** "If the season ended today": seeded by our ratings, replaced by the real bracket on Selection Sunday. */
+export interface CbbProjected {
+  regions: string[];
+  semis: [string, string][];
+  games: CbbProjectedGame[];
+  teams: CbbProjectedTeam[];
+}
+
 export interface CbbTournament {
   as_of: string; // ISO time the projection ran
   selection_sunday: string; // YYYY-MM-DD
@@ -104,6 +139,7 @@ export interface CbbTournament {
   drift_sd: number; // SD of net-rating drift to Selection Sunday, points per 100
   backtest: { years: number; model_logloss: number; seed_logloss: number };
   teams: CbbTournamentTeam[]; // p_title descending; only teams with p_make >= 0.005
+  projected?: CbbProjected | null; // absent on older snapshots, null once the real bracket is announced
   bracket?: CbbBracket | null; // from Selection Sunday: the announced bracket, which replaces the outlook
 }
 
