@@ -113,6 +113,7 @@ export function CbbBracketPage() {
   if (!snapshot) return <Skeleton label="Loading bracket…" />;
   const t = snapshot.tournament;
   const data = t?.projected;
+  if (t?.bracket && !data) return <EmptyState message="The real bracket is out: see the Tournament tab for each team's odds." />;
   if (!t || !data) return <EmptyState message="The projected bracket appears with the next update." />;
 
   const seeds = new Map(data.teams.map((x) => [x.team, x.seed]));
