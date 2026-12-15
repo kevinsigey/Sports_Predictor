@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { EmptyState, ErrorState, Skeleton } from "../predictor-ui";
 import { kickoff, pct, pctFine } from "../predictor-ui/fmt";
 import { loadCbbSnapshot } from "./api";
+import { BracketView } from "./CbbBracket";
 import { FullView } from "./FullView";
 import { TeamLink, useCbbDetail } from "./CbbDetail";
 import type { CbbSnapshot, CbbTournamentTeam } from "./types";
@@ -101,6 +102,15 @@ export function CbbTournamentPage() {
   const tournament = snapshot.tournament;
   if (tournament == null || tournament.teams.length === 0) {
     return <EmptyState message="Tournament outlook starts once the backtest passes." />;
+  }
+
+  if (tournament.bracket) {
+    return (
+      <div className="mx-auto flex max-w-5xl flex-col gap-2 p-4">
+        <BracketView bracket={tournament.bracket} onTeam={showTeam} />
+        {panel}
+      </div>
+    );
   }
 
   const ranked = [...tournament.teams].sort((a, b) => b.p_title - a.p_title);

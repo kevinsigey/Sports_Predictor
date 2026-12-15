@@ -54,6 +54,45 @@ export interface CbbTournamentTeam {
   kalshi_title: number | null; // KXMARMAD mid, a comparison only
 }
 
+/** One team on the announced bracket (CBB_Predictor bracket/live.py), results applied as rounds finish. */
+export interface CbbBracketTeam {
+  team: string;
+  region: string;
+  seed: number;
+  p_r64: number; // < 1 only for opening-round teams until their game is played; 0 = out
+  p_r32: number;
+  p_s16: number;
+  p_e8: number;
+  p_f4: number;
+  p_final: number;
+  p_title: number;
+  kalshi_title: number | null;
+  kalshi_title_ticker: string | null;
+}
+
+export interface CbbPoolPick {
+  picks: string[]; // 63 winners: 0-31 round of 64, 32-47 round of 32, 48-55, 56-59, 60-61, 62 the final
+  champion: string;
+  final_four: string[];
+  p_win: number; // P(win the pool) under the model
+  chalk_champion: string;
+  p_win_chalk: number;
+  changes_vs_chalk: number;
+}
+
+export type CbbPool =
+  | { status: "waiting_for_opening_round"; opening_games_left: number }
+  | { status: "no_public_picks"; detail: string }
+  | { status: "ok" | "locked"; as_of: string; order: string[]; sizes: Record<string, CbbPoolPick> };
+
+export interface CbbBracket {
+  year: number;
+  semis: string[][]; // the two region pairs that meet in the national semifinals
+  first_tip: string | null;
+  teams: CbbBracketTeam[]; // p_title descending
+  pool: CbbPool;
+}
+
 export interface CbbTournament {
   as_of: string; // ISO time the projection ran
   selection_sunday: string; // YYYY-MM-DD
@@ -63,6 +102,7 @@ export interface CbbTournament {
   drift_sd: number; // SD of net-rating drift to Selection Sunday, points per 100
   backtest: { years: number; model_logloss: number; seed_logloss: number };
   teams: CbbTournamentTeam[]; // p_title descending; only teams with p_make >= 0.005
+  bracket?: CbbBracket | null; // from Selection Sunday: the announced bracket, which replaces the outlook
 }
 
 /** One graded pick (CBB_Predictor pipeline/ledger.py): the earliest recorded, never replaced. */
