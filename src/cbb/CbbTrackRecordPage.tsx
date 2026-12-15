@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
-import { ErrorState, RecordBlock, RecordHeadline, Skeleton, kickoff, pct } from "../predictor-ui";
+import { CalibrationBlock, ErrorState, RecordBlock, RecordHeadline, Skeleton, WeekStrip, kickoff, pct } from "../predictor-ui";
+import { calibrationBuckets, dayPoints } from "./cards";
 import { loadCbbSnapshot } from "./api";
 import { FullView } from "./FullView";
 import type { CbbPick, CbbSnapshot } from "./types";
@@ -69,6 +70,10 @@ export function CbbTrackRecordPage() {
           )}
         </p>
       </RecordBlock>
+      <RecordBlock id="cbb-days" title="By day">
+        <WeekStrip weeks={dayPoints(r.picks)} />
+      </RecordBlock>
+      <CalibrationBlock series={[{ key: "winner", label: "Winner", buckets: calibrationBuckets(r.picks) }]} />
       <section className="flex flex-col gap-2">
         <h3 id={listId} className="font-pr-display text-base font-semibold text-pr-text">Latest picks</h3>
         <Picks picks={r.picks.slice(0, PEEK)} labelledBy={listId} />

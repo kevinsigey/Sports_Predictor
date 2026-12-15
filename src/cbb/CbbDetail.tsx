@@ -252,10 +252,11 @@ export function useCbbDetail(snapshot: CbbSnapshot | null) {
 }
 
 /** A team name that opens its team page. */
-export function TeamLink({ name, onOpen }: { name: string; onOpen: (team: string) => void }) {
+export function TeamLink({ name, onOpen, espnId }: { name: string; onOpen: (team: string) => void; espnId?: string | null }) {
   return (
     <button type="button" onClick={() => onOpen(name)}
-      className="text-left font-medium text-pr-text underline-offset-2 hover:text-pr-accent hover:underline">
+      className="inline-flex items-center gap-2 text-left font-medium text-pr-text underline-offset-2 hover:text-pr-accent hover:underline">
+      {espnId && <span aria-hidden="true"><CbbLogo team={name} espnId={espnId} size="xs" /></span>}
       {name}
     </button>
   );

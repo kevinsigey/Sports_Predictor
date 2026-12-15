@@ -117,3 +117,25 @@ export function calibration(picks: CbbPick[], prob: number): { n: number; rate: 
   if (near.length < 20) return null;
   return { n: near.length, rate: near.filter((p) => p.hit).length / near.length };
 }
+
+const BUCKETS: [number, number][] = [[0.5, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 1.0001]];
+
+/** Every graded pick by stated confidence (the pick's own side, so always >= 50%), for "Does 70% mean 70%?". */
+export function calibrationBuckets(picks: CbbPick[]): { bucket: string; n: number; correct: number }[] {
+  return BUCKETS.map(([lo, hi]) => {
+    const inside = picks.filter((p) => p.prob >= lo && p.prob < hi);
+    return { bucket: `${Math.round(lo * 100)}-${Math.min(100, Math.round(hi * 100))}%`, n: inside.length, correct: inside.filter((p) => p.hit).length };
+  });
+}
+
+/** Hit rate per game day, oldest first, in the shape the family strip draws. */
+export function dayPoints(picks: CbbPick[]): { weekStart: string; n: number; correct: number; tracked: boolean }[] {
+  const days = new Map<string, { n: number; correct: number }>();
+  for (const p of picks) {
+    const d = days.get(p.date) ?? { n: 0, correct: 0 };
+    d.n += 1;
+    d.correct += p.hit ? 1 : 0;
+    days.set(p.date, d);
+  }
+  return [...days].sort(([a], [b]) => a.localeCompare(b)).map(([weekStart, d]) => ({ weekStart, ...d, tracked: true }));
+}

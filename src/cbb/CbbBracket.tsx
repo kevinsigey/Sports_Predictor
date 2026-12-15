@@ -16,7 +16,7 @@ const button = "rounded-pr border border-pr-rule bg-pr-panel-2 px-3 py-1.5 text-
 /** A team that can no longer reach a round shows "Out", never "<1%". */
 const chance = (p: number) => (p === 0 ? "Out" : pct(p));
 
-function RegionTable({ region, teams, onTeam }: { region: string; teams: CbbBracketTeam[]; onTeam: (t: string) => void }) {
+function RegionTable({ region, teams, onTeam, espnIds }: { region: string; teams: CbbBracketTeam[]; onTeam: (t: string) => void; espnIds?: Map<string, string | null> }) {
   const rows = teams.filter((t) => t.region === region)
     .sort((a, b) => REGION_ORDER.indexOf(a.seed) - REGION_ORDER.indexOf(b.seed) || a.team.localeCompare(b.team));
   return (
@@ -37,7 +37,7 @@ function RegionTable({ region, teams, onTeam }: { region: string; teams: CbbBrac
           {rows.map((t) => (
             <tr key={t.team} className="border-t border-pr-rule/40">
               <td className="py-1.5 pr-2 font-mono tabular-nums text-pr-text-dim">{t.seed}</td>
-              <td className="py-1.5 pr-2"><TeamLink name={t.team} onOpen={onTeam} /></td>
+              <td className="py-1.5 pr-2"><TeamLink name={t.team} onOpen={onTeam} espnId={espnIds?.get(t.team)} /></td>
               <td className={`${num} text-pr-text-dim`}>{chance(t.p_r32)}</td>
               <td className={`${num} text-pr-text-dim`}>{chance(t.p_s16)}</td>
               <td className={`${num} text-pr-text-dim`}>{chance(t.p_f4)}</td>
@@ -105,7 +105,7 @@ function PoolCard({ pool }: { pool: CbbPool }) {
 }
 
 /** From Selection Sunday the Tournament tab shows the announced bracket (CBB_Predictor tournament.bracket). */
-export function BracketView({ bracket, onTeam }: { bracket: CbbBracket; onTeam: (t: string) => void }) {
+export function BracketView({ bracket, onTeam, espnIds }: { bracket: CbbBracket; onTeam: (t: string) => void; espnIds?: Map<string, string | null> }) {
   const [open, setOpen] = useState(false);
   const top = [...bracket.teams].sort((a, b) => b.p_title - a.p_title).slice(0, PEEK);
   const regions = bracket.semis.flat();
@@ -127,7 +127,7 @@ export function BracketView({ bracket, onTeam }: { bracket: CbbBracket; onTeam: 
           <tbody>
             {top.map((t) => (
               <tr key={t.team} className="border-t border-pr-rule/40">
-                <td className="py-1.5 pr-2"><TeamLink name={t.team} onOpen={onTeam} /></td>
+                <td className="py-1.5 pr-2"><TeamLink name={t.team} onOpen={onTeam} espnId={espnIds?.get(t.team)} /></td>
                 <td className="py-1.5 pr-2 text-pr-text-dim">{`${t.region} ${t.seed}`}</td>
                 <td className={`${num} hidden text-pr-text-dim sm:table-cell`}>{chance(t.p_f4)}</td>
                 <td className={`${num} text-pr-text-dim`}>{chance(t.p_final)}</td>
@@ -147,7 +147,7 @@ export function BracketView({ bracket, onTeam }: { bracket: CbbBracket; onTeam: 
       {open && (
         <FullView title="Bracket" onClose={() => setOpen(false)}>
           <div className="grid gap-3 lg:grid-cols-2">
-            {regions.map((r) => <RegionTable key={r} region={r} teams={bracket.teams} onTeam={onTeam} />)}
+            {regions.map((r) => <RegionTable key={r} region={r} teams={bracket.teams} onTeam={onTeam} espnIds={espnIds} />)}
           </div>
         </FullView>
       )}

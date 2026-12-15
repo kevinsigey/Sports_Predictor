@@ -92,3 +92,18 @@ describe("calibration", () => {
     expect(calibration(near.slice(0, 19), 0.64)).toBeNull();
   });
 });
+
+describe("track record series", () => {
+  it("buckets every graded pick by its stated confidence, and counts each day oldest first", async () => {
+    const { calibrationBuckets, dayPoints } = await import("./cards");
+    const picks = [pick({ prob: 0.55 }), pick({ prob: 0.58, hit: false }), pick({ prob: 0.93, date: "2026-12-12" }), pick({ prob: 1 })];
+    expect(calibrationBuckets(picks)).toEqual([
+      { bucket: "50-60%", n: 2, correct: 1 }, { bucket: "60-70%", n: 0, correct: 0 }, { bucket: "70-80%", n: 0, correct: 0 },
+      { bucket: "80-90%", n: 0, correct: 0 }, { bucket: "90-100%", n: 2, correct: 2 },
+    ]);
+    expect(dayPoints(picks)).toEqual([
+      { weekStart: "2026-12-12", n: 1, correct: 1, tracked: true },
+      { weekStart: "2026-12-14", n: 3, correct: 2, tracked: true },
+    ]);
+  });
+});
